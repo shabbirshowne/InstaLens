@@ -53,7 +53,7 @@ InstaLens helps you track your Instagram following list, spot non-followers, dis
     <td width="50%" valign="top">
       <h3>🛡️ Whitelist & Verified Batch Unfollow</h3>
       <ul>
-        <li><strong>In-Place Keep Button:</strong> Star important accounts directly inside the list without losing your scroll position.</li>
+        <li><strong>In-Place Star Toggle (☆ / ★):</strong> Star important accounts directly inside the list to add them to Whitelist without losing your scroll position.</li>
         <li><strong>Whitelist Backup & Bulk Paste:</strong> Export/import JSON backups or bulk-paste dozens of usernames at once.</li>
         <li><strong>Verified Unfollow Guard:</strong> Capped at 50 accounts per batch with <strong>Safe</strong>, <strong>Balanced</strong>, and <strong>Fast</strong> pacing presets and ghost-unfollow verification.</li>
       </ul>
@@ -61,8 +61,8 @@ InstaLens helps you track your Instagram following list, spot non-followers, dis
     <td width="50%" valign="top">
       <h3>⚡ Instant Cache, Filters & Exports</h3>
       <ul>
-        <li><strong>0ms Instant Cache:</strong> Reopen your previous scan directly from local browser storage without hitting Instagram's API again.</li>
-        <li><strong>Precision Filters:</strong> Filter by <strong>Verified</strong>, <strong>Private</strong>, or <strong>No Profile Picture</strong>, sort A–Z or Z–A, and search by username.</li>
+        <li><strong>0ms Instant Cache:</strong> Reopen your previous scan directly from local browser storage without hitting Instagram's API again, or use <strong>Clear Cache</strong> to reset saved data anytime.</li>
+        <li><strong>Precision Filters:</strong> Filter by <strong>Verified</strong> or <strong>Private</strong>, sort A–Z or Z–A, and search by username.</li>
         <li><strong>One-Click Copy & Reports:</strong> Copy filtered usernames to clipboard or download structured <strong>CSV</strong> and <strong>JSON</strong> reports.</li>
       </ul>
     </td>
@@ -84,6 +84,7 @@ InstaLens helps you track your Instagram following list, spot non-followers, dis
 | **MacBook (macOS)** | 1. Open **[instalens.js](./instalens.js)** and click the **Copy raw file** icon.<br/>2. Log into **[instagram.com](https://www.instagram.com)** and press **`Cmd + Option + J`** (Chrome/Edge) or **`Cmd + Option + C`** (Safari).<br/>3. If pasting is blocked, type `allow pasting` and press **Return**, then paste (**`Cmd + V`**) and press **Return**. |
 | **Android (Kiwi / Eruda)** | 1. Install **Kiwi Browser** or **Eruda Browser** from the Google Play Store.<br/>2. Copy the code from **[instalens.js](./instalens.js)**, open **[instagram.com](https://www.instagram.com)**, and log in.<br/>3. Tap `⋮` → **Developer tools → Console** (or the Eruda icon), paste the code, and press **Enter**. |
 | **iPhone / iPad (iOS)** | 1. Install **Web Inspector** (free on iOS App Store) and enable it in **Settings → Safari → Extensions**.<br/>2. Copy **[instalens.js](./instalens.js)**, open **[instagram.com](https://www.instagram.com)** in Safari, tap the **Extensions** icon → **Web Inspector → Console**, paste, and tap **Run**. |
+
 ### Method 2: Instagram Data Archive JSON Upload
 
 1. Go to Instagram **Settings → Accounts Center → Your information and permissions → Download your information**.
@@ -99,10 +100,9 @@ InstaLens helps you track your Instagram following list, spot non-followers, dis
 
 ---
 
-## Support & Stay Updated
+## Stay Updated
 
 - **Star this repository** at the top-right to save it to your GitHub list for future updates.
-- **Follow** **[@shabbirshowne](https://github.com/shabbirshowne)** on GitHub to get notified about upcoming releases and new privacy-first tools.
 - **Need help or found a bug?** Open a ticket in the **[Issues tab](https://github.com/shabbirshowne/InstaLens/issues)**.
 
 ---

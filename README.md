@@ -10,9 +10,9 @@
 [![Source Script](https://img.shields.io/badge/Script-instalens.js-833AB4?style=for-the-badge&logo=javascript&logoColor=white)](./instalens.js)
 [![License](https://img.shields.io/badge/License-All_Rights_Reserved-0F172A?style=for-the-badge)](./LICENSE)
 
-<br/>
-
 InstaLens helps you track your Instagram following list, spot non-followers, discover fans and mutual friends, monitor new unfollowers, inspect pending follow requests, and clean up your list safely, running locally inside your own browser on Windows, Mac, Android, and iPhone with zero external data collection.
+
+<img src="./assets/instalens-showcase.jpeg" alt="InstaLens Dashboard Showcase" width="100%" />
 
 > **Found this tool helpful?** Click **Star** at the top-right of this repository to save it for future updates, and **Follow** the developer **[@shabbirshowne](https://github.com/shabbirshowne)** for more privacy-first web utilities!
 
@@ -68,6 +68,10 @@ InstaLens helps you track your Instagram following list, spot non-followers, dis
     </td>
   </tr>
 </table>
+
+<div align="center">
+  <img src="./assets/instalens-features.jpeg" alt="InstaLens Core Modules and Features" width="100%" />
+</div>
 
 ---
 

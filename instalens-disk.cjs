@@ -182,7 +182,7 @@ function read(){
 }
 const viewer=`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>InstaLens · Disk archive</title>
 <style>body{font:16px/1.5 system-ui;background:#f4f6fa;color:#17223a;margin:4vh auto;width:min(94%,960px)}main{background:white;padding:20px;border-radius:18px}button,input{font:inherit;border:1px solid #dae0eb;background:white;padding:9px;margin:4px;border-radius:10px}button{cursor:pointer}button.active{background:#5936ab;color:white}li{padding:8px;border-bottom:1px solid #eee}ul{list-style:none;padding:0;max-height:52vh;overflow:auto}small{color:#16634e}button:disabled{opacity:.55;cursor:default}input{max-width:95%}li{overflow-wrap:anywhere}h1{margin:6px 0 12px}nav{margin-bottom:12px}#count{display:block;margin:6px}ul{margin-top:4px}</style>
-<main><small>OFFLINE ARCHIVE · READ ONLY</small><h1>InstaLens</h1><nav></nav><input placeholder="Username prefix" type=search aria-label="Username prefix"><button id="prev">Previous</button><button id="next">Next</button><button hidden id="retry">Retry</button><span role="status" id="count"></span><ul></ul></main>
+<main><small>OFFLINE ARCHIVE · READ ONLY</small><h1>InstaLens</h1><nav></nav><input placeholder="Username prefix" type=search aria-label="Username prefix"><button id="prev">Previous</button><button id="next">Next</button><button hidden id="retry">Retry</button><span role="status" id="count"></span><ul></ul><footer style="font-size:13px;color:#475569">InstaLens is an independent tool. It is not affiliated with, endorsed by, sponsored by or officially connected to Meta Platforms, Inc., Instagram or Facebook.</footer></main>
 <script>
 const $=q=>document.querySelector(q);let tab=0,stack=[''],serial=0;
 async function update(){

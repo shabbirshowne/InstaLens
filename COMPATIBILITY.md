@@ -11,3 +11,7 @@
 | Disk Mode | Local desktop alternative. Requires Node.js 24+ and sufficient disk space. |
 
 Small viewport checks measure layout only. They do not test mobile file access, Web Workers, clipboard permissions, downloads, Safari extensions or the Instagram app. To report compatibility, test the offline sample and include OS, browser version, viewport and the first failed step. Never send your real archive.
+
+## Independence
+
+InstaLens is an independent tool. It is not affiliated with, endorsed by, sponsored by or officially connected to Meta Platforms, Inc., Instagram or Facebook.

@@ -31,3 +31,7 @@ This experimental desktop workflow contacts Instagram. It may encounter rate lim
 3. Confirm the account and version. Choose **Scan Now** once. Wait for a complete result. Check both counts, the snapshot age and diagnostics. Do not use account actions as a test.
 4. On 429 wait for the local timer. Expiry permits another manual attempt. If Instagram still limits access, stop. For an expired session, check the account normally before reopening the dashboard.
 5. **Offline Archive** downloads a separate viewer. Open that file locally and follow step 1. The live Pending tab only imports pending requests.
+
+## Independence
+
+InstaLens is an independent tool. It is not affiliated with, endorsed by, sponsored by or officially connected to Meta Platforms, Inc., Instagram or Facebook.

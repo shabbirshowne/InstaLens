@@ -26,3 +26,7 @@ The importer checks available space periodically and stops when less than 5% of 
 ## Supported scale
 
 Each list accepts up to **50,000,000 input rows**, including duplicates across all parts. A build exceeding either limit stops. A single entry or extra metadata field may contain up to 1,048,576 JavaScript characters. Disk space, file structure and available memory can limit a build earlier. See [test results](TEST-RESULTS.md) for the measured workload.
+
+## Independence
+
+InstaLens is an independent tool. It is not affiliated with, endorsed by, sponsored by or officially connected to Meta Platforms, Inc., Instagram or Facebook.

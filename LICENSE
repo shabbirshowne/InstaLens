@@ -1,20 +1,41 @@
-InstaLens Proprietary License and Terms of Use
+InstaLens Personal Use and Contribution License 1.0
 
-Copyright (c) 2026 Shabbir Showne
-All Rights Reserved.
+Copyright (c) 2026 Shabbir Showne. All rights reserved except as granted below.
 
-Official Website: https://shabbirshowne.com
-GitHub Repository: https://github.com/shabbirshowne/InstaLens
-Contact Email: contact@shabbirshowne.com
+1. Scope
+These terms cover the InstaLens code, documentation and artwork supplied by the
+rights holder with this license. They do not cover your Instagram data or
+override applicable third-party rights, mandatory law or GitHub platform rights.
 
-Permitted Use
-Individuals may run this software locally in their own web browser strictly for personal, non-commercial use through the official GitHub repository (https://github.com/shabbirshowne/InstaLens) or the official website (https://shabbirshowne.com).
+2. Personal use and contribution
+You may download, copy, inspect, run, test and modify InstaLens locally for
+personal, noncommercial use on your own accounts or synthetic data. This
+includes the browser dashboard, offline viewer, command-line tools and tests.
+You may maintain a GitHub fork and share patches, tests and documentation
+for review and contribution to https://github.com/shabbirshowne/InstaLens.
+Preserve authorship, copyright and license notices. Identify changes and
+distinguish unofficial forks from official releases.
 
-Restrictions
-Without prior written permission from Shabbir Showne, copying, duplicating, republishing, modifying, decompiling, reverse-engineering, redistributing, sublicensing, or using this source code for commercial purposes, in whole or in part, is strictly prohibited.
+3. Restrictions
+Without prior written permission, you may not sell, rent, sublicense, monetize,
+provide as a hosted service, bundle into a commercial product or otherwise
+commercially exploit InstaLens or derivatives. You may not redistribute copies
+or derivative works outside section 2, rebrand the project as your own, remove
+attribution, imply endorsement or publish unofficial builds as official ones.
+No trademark rights are granted.
 
-No Warranty and Disclaimer
-This software is provided as is, without warranty of any kind, express or implied. InstaLens is an independent browser utility and is not affiliated with, endorsed by, or sponsored by Instagram or Meta Platforms, Inc.
+4. Contributions
+You keep copyright in your original contributions. By intentionally submitting
+a contribution to the official project, you confirm you have the necessary
+rights and grant Shabbir Showne a perpetual, worldwide, nonexclusive,
+royalty-free license to use, reproduce, modify, distribute and sublicense it
+as part of InstaLens under these terms. Do not include other people's data
+or code you have no right to contribute.
 
-Contact
-For permissions or inquiries, contact Shabbir Showne at contact@shabbirshowne.com or https://shabbirshowne.com.
+5. Warranty
+To the extent permitted by law, the software is provided as is, without
+warranty. The authors are not liable for losses arising from its use.
+InstaLens is independent of Instagram and Meta Platforms, Inc.
+
+Permissions and questions
+contact@shabbirshowne.com

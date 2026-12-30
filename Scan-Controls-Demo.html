@@ -1,0 +1,481 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>InstaLens · Offline scan controls</title>
+<style>
+body{margin:0;background:#f5f6fc;color:#16223b;font:16px/1.5 system-ui}main{max-width:860px;margin:5vh auto;padding:20px}h1{margin:4px 0;font-size:32px}small{color:#6337a9;font-weight:700;letter-spacing:.08em}p{color:#495971}section{background:white;border:1px solid #dfe3ef;border-radius:18px;padding:24px;margin:18px 0}button{font:inherit;font-weight:600;border:1px solid #dbdfea;background:white;color:#192238;padding:10px 17px;border-radius:12px;cursor:pointer;margin:6px 8px 0 0}.il-scan-btn{background:#6337a9;color:white}.danger{color:#b32342}button:disabled{opacity:.5;cursor:default}#status{font-weight:650;font-size:19px}#result{color:#08634d}#checks div{margin:9px 0}progress{width:100%;accent-color:#6532bb;height:18px}#stats{color:#526179;font-size:14px;margin:10px 0}
+</style><body><main><small>INSTALENS v1.0.9 &nbsp; / &nbsp; OFFLINE SIMULATION</small><h1>Scan controls</h1>
+<p>Test with simulated follower pages. Network access is blocked. No account is connected.</p>
+<section><div id="status"></div><progress max="8" value="0"></progress><div id="stats"></div><div id="actions"></div></section>
+<section><h2 id="result">Automatic checks</h2><div id="checks"></div><button id="again">Run tests again</button></section>
+<p>Try Scan Now, then Pause. Resume continues from the same page. Cancel Scan discards only the unfinished scan.</p></main>
+<script>
+(async()=>{
+const confirm=message=>testing || window.confirm(message);
+const $=id=>document.getElementById(id);
+const localStorage=new Map();
+localStorage.getItem=key=>localStorage.get(key);
+localStorage.setItem=(key,v)=>localStorage.set(key,v);
+let trace=[],aborted=0,testing=true,finished=0,limited=false;
+const tick=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const getUserIdFromCookie=()=>'42';
+const getSpeedDelay=()=>testing?55:850;
+const renderLog=()=>{$('stats').textContent='Mock requests: '+trace.length+'   ·   Saved: '+state.following.length+' following, '+state.followers.length+' followers';document.querySelector('progress').value=finished};
+async function fetch(path,opts){
+  if(opts.method)throw Error('Writes blocked');
+  const kind=path.includes('/info/')?'profile':path.includes('/following/')?'following':'followers';
+  const page=Number(new URLSearchParams(path.split('?')[1]).get('max_id')||1);
+  trace.push(kind+page);renderLog();
+  await new Promise((resolve,reject)=>{
+    const onAbort=()=>{clearTimeout(timer);aborted++;reject(new DOMException('Cancelled','AbortError'))};
+    const timer=setTimeout(()=>{opts.signal.removeEventListener('abort',onAbort);resolve()},testing?40:400);
+    opts.signal.addEventListener('abort',onAbort,{once:true});
+  });
+  if(limited)return {ok:false,status:429};
+  if(kind==='profile')return {ok:true,json:async()=>({user:{pk:42,following_count:20,follower_count:15}})};
+  const users=Array.from({length:5},(_,i)=>({pk:page*5+i,username:'demo_'+(page*5+i)}));
+  return {ok:true,json:async()=>({users,next_max_id:page<(kind==='following'?4:3)?page+1:null})};
+}
+const cached=null,scope='demo_',owner='42',storageErrors=new Map(),STORAGE_KEYS={cache:'mock'};
+const loadJson=(key,fallback)=>localStorage.has(key)?JSON.parse(localStorage.get(key)):fallback;
+const state={details:[],following:[],followers:[],selectedUsernames:new Set(),statusText:'Ready',scanning:false};
+  const validUsername = value => typeof value === 'string' &&
+    /^[a-z0-9._]{1,30}$/i.test(value) && value !== '.' && value !== '..';
+  const profileLink = name => validUsername(name) ? 'https://www.instagram.com/' + name + '/' : '';
+  function avatarLink(value) {
+    if (typeof value !== 'string' || !value) return '';
+    try {
+      const url = new URL(value);
+      if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
+      return /(^|\.)(cdninstagram\.com|fbcdn\.net)$/.test(url.hostname) ? url.href : '';
+    } catch { return ''; }
+  }
+
+  const saveJson = (key, value) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      storageErrors.delete(key);
+      return true;
+    } catch (_) {
+      storageErrors.set(key, 'Storage full or unavailable. Changes may be lost on reload. Export important data.');
+      return false;
+    }
+  };
+
+  const normalizeUser = (raw) => {
+    const username = String(raw?.username || '').trim();
+    if (!validUsername(username)) return null;
+    const pic = String(
+      raw?.profile_pic_url ||
+        raw?.hd_profile_pic_url_info?.url ||
+        raw?.profilePicUrl ||
+        ''
+    ).trim();
+
+    return {
+      id: String(raw?.pk_id || raw?.pk || raw?.id || username),
+      hasAccountId: Boolean(raw?.pk_id || raw?.pk || raw?.id),
+      username,
+      fullName: String(raw?.full_name || raw?.fullName || ''),
+      avatarUrl: pic,
+      isVerified: Boolean(raw?.is_verified || raw?.isVerified),
+      isPrivate: Boolean(raw?.is_private || raw?.isPrivate),
+      profileUrl: `https://www.instagram.com/${username}/`
+    };
+  };
+
+  let scan = null;
+  // Keep throttle state separate from removable scan data.
+  const cooldownKey = scope + 'cooldown';
+  let deadline = 0, sessionEnded = false, protectionTimer;
+  let lastComplete = Number(cached?.timestamp) || 0;
+  let integrity = cached ? (state.incomplete ? 'Cached · Unverified' : 'Cached') : 'Unverified';
+  function remaining() {
+    const savedUntil = loadJson(cooldownKey, 0);
+    if (Number.isSafeInteger(savedUntil)) deadline = Math.max(deadline, savedUntil);
+    return Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  }
+  function rateLimit(response) {
+    const raw = response.headers?.get?.('Retry-After')?.trim();
+    const now = Date.now();
+    const until = raw && (/^[0-9]+$/.test(raw) ? now + Number(raw)*1000 : Date.parse(raw));
+    deadline = Math.max(deadline, Number.isSafeInteger(until) && until > now && until <= 8640000000000000 ? until : now + 900000);
+    saveJson(cooldownKey, deadline);
+    state.incomplete = true;
+    integrity = 'Unverified';
+  }
+  function checkSession() {
+    if (sessionEnded || getUserIdFromCookie() !== owner) {
+      sessionEnded = true;
+      throw Error('Account changed or session expired. Reopen InstaLens.');
+    }
+  }
+  async function guardedFetch(url, options) {
+    checkSession();
+    if (remaining()) throw Error('Rate limit (HTTP 429)');
+    const response = await fetch(url, options);
+    if (response.status === 429) rateLimit(response);
+    checkSession();
+    if ([401,403].includes(response.status) || response.redirected) {
+      sessionEnded = true;
+      throw Error('Session unavailable. Check Instagram and reopen InstaLens.');
+    }
+    return response;
+  }
+  async function readPayload(response) {
+    const data = await response.json();
+    checkSession();
+    if (data?.challenge || data?.checkpoint_url || ['login_required','challenge_required','checkpoint_required'].includes(data?.message)) {
+      sessionEnded = true;
+      throw Error('Session unavailable. Check Instagram and reopen InstaLens.');
+    }
+    return data;
+  }
+  function updateProtection(root) {
+    const el = root.querySelector('[data-protection]');
+    if (!el) return;
+    const seconds = remaining();
+    const age = Math.max(0, Math.floor((Date.now()-lastComplete)/60000));
+    const time = lastComplete ? (age < 1 ? 'just now' : age < 60 ? age+'m ago' : Math.floor(age/60)+'h '+age%60+'m ago') : 'unknown';
+    const clock = [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(x=>String(x).padStart(2,'0')).join(':');
+    el.textContent = (state.scanning ? 'Checking' : integrity) + ' · Last complete scan: ' + time +
+      (seconds ? ' · Rate limit (429) · Local wait '+clock+' · No automatic retry' : '') +
+      (sessionEnded ? ' · Session unavailable. Reopen after signing in.' : '') +
+      (seconds || sessionEnded || state.incomplete ? ' · Use Offline Archive for local review.' : '');
+    const start = root.querySelector('[data-action="start-scan"]');
+    if (start) start.disabled = !!(seconds || sessionEnded || state.unfollowing);
+    const batch = root.querySelector('[data-action="batch-unfollow"]');
+    if (batch && (seconds || sessionEnded || state.incomplete)) batch.disabled = true;
+  }
+  function newScan(owner) {
+    const controller = new AbortController();
+    const signal = controller.signal;
+    let resume;
+    return {
+      signal, paused: false, closed: false,
+      pause() {
+        if (this.paused || signal.aborted) return;
+        this.paused = true;
+        this.gate = new Promise(resolve => { resume = resolve; });
+      },
+      resume() {
+        if (!this.paused) return;
+        this.paused = false;
+        resume();
+      },
+      cancel() {
+        controller.abort();
+        this.resume();
+      },
+      async checkpoint() {
+        while (this.paused) await this.gate;
+        signal.throwIfAborted();
+        if (getUserIdFromCookie() !== owner) throw new Error('Account changed during scan');
+      },
+      async delay(ms) {
+        signal.throwIfAborted();
+        await new Promise(resolve => {
+          const finish = () => {
+            signal.removeEventListener('abort', finish);
+            resolve();
+          };
+          const timer = setTimeout(finish, ms);
+          signal.addEventListener('abort', () => { clearTimeout(timer); finish(); }, {once:true});
+        });
+        await this.checkpoint();
+      }
+    };
+  }
+
+  function togglePause() {
+    if (!scan || scan.signal.aborted) return;
+    if (scan.paused) scan.resume();
+    else scan.pause();
+    render();
+  }
+
+  function closeDashboard() {
+    clearInterval(protectionTimer);
+    state.stopBatch = true;
+    if (scan) {
+      scan.closed = true;
+      scan.cancel();
+    }
+  }
+
+  async function profileCounts(userId, job) {
+    await job.checkpoint();
+    const response = await guardedFetch(`/api/v1/users/${userId}/info/`, {
+      credentials: 'include', signal: job.signal,
+      headers: { 'X-IG-App-ID': '936619743392459', 'X-Requested-With': 'XMLHttpRequest' }
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status} while checking profile counts`);
+    const { user } = await readPayload(response);
+    await job.checkpoint();
+    if (!user || String(user.pk_id || user.pk || user.id) !== userId ||
+        !Number.isSafeInteger(user.following_count) || !Number.isSafeInteger(user.follower_count)) {
+      throw new Error('Could not verify profile counts');
+    }
+    return { following: user.following_count, followers: user.follower_count };
+  }
+
+  async function fetchFollowList(userId, listType, expected, job, retry = false) {
+    const collected = [];
+    const seen = new Map();
+    const cursors = new Set();
+    let maxId = '';
+    let page = 0;
+    let rows = 0;
+    let invalid = 0;
+    const overlaps = new Set();
+    while (true) {
+      await job.checkpoint();
+      if (cursors.has(maxId) || page >= 200) throw new Error(`Incomplete ${listType} pagination`);
+      cursors.add(maxId);
+      page += 1;
+      const params = new URLSearchParams({
+        count: '50',
+        search_surface: 'follow_list_page'
+      });
+      if (maxId) params.set('max_id', maxId);
+
+      const res = await guardedFetch(`/api/v1/friendships/${userId}/${listType}/?${params.toString()}`, {
+        credentials: 'include', signal: job.signal,
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-IG-App-ID': '936619743392459'
+        }
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status} while loading ${listType}`);
+      const data = await readPayload(res);
+      await job.checkpoint();
+      if (!Array.isArray(data.users) || data.status === 'fail') throw new Error('Invalid list response');
+      rows += data.users.length;
+      for (const raw of data.users) {
+        const item = normalizeUser(raw);
+        if (!item) { invalid++; continue; }
+        if (seen.has(item.id)) {
+          overlaps.add(`${seen.get(item.id)}→${page}`);
+          continue;
+        }
+        seen.set(item.id, page);
+        collected.push(item);
+      }
+      state.statusText = `${retry ? 'Rechecking' : 'Fetching'} ${listType}: ${collected.length}/${expected} (page ${page})`;
+      render(); const status = null;
+      if (status) status.textContent = state.statusText;
+      const next = data.next_max_id == null ? '' : String(data.next_max_id);
+      if (!next || next === '0') {
+        if (data.has_more || data.more_available) throw new Error(`Missing ${listType} cursor`);
+        break;
+      }
+      maxId = next;
+      await job.delay(getSpeedDelay());
+    }
+    const duplicates = rows - invalid - collected.length;
+    {
+      state.details.push(`${retry ? 'Recheck' : listType === 'following' ? 'Following' : 'Followers'}: ${rows} rows · ${duplicates} duplicates${overlaps.size ? ' (pages ' + [...overlaps].slice(0,4).join(', ') + ')' : ''} · ${invalid} invalid · ${collected.length}/${expected} unique · ${Math.max(0, expected-collected.length)} missing · ${page} pages`);
+    }
+    if (collected.length === expected) return collected;
+    if (!retry) {
+      await job.delay(getSpeedDelay() * 2);
+      return fetchFollowList(userId, listType, expected, job, true);
+    }
+    throw new Error(`${listType} count mismatch (${collected.length}/${expected})`);
+  }
+
+  function missingFollowers(previous, current) {
+    // v1.0.7 used the username as a fallback ID. Do not confuse that with a numeric ID.
+    const identified = u => u.hasAccountId ?? (u.id != null && String(u.id) !== u.username);
+    const ids = new Set(), names = new Set(), unidentified = new Set();
+    for (const u of current) {
+      const name = u.username.toLowerCase();
+      names.add(name);
+      if (identified(u)) ids.add(String(u.id));
+      else unidentified.add(name);
+    }
+    return previous.filter(u => {
+      const name = u.username.toLowerCase();
+      return identified(u) ? !ids.has(String(u.id)) && !unidentified.has(name) : !names.has(name);
+    });
+  }
+
+  async function startScan() {
+    if (state.scanning || state.unfollowing) return;
+    if (remaining() || sessionEnded) { render(); return; }
+    const userId = getUserIdFromCookie();
+    if (!userId || userId !== owner) {
+      state.statusText = 'Session changed. Reopen InstaLens for this account.';
+      render();
+      return;
+    }
+
+    const job = scan = newScan(userId);
+    listPage = 0;
+    state.scanning = true;
+    state.details = [];
+    state.selectedUsernames.clear();
+    state.activeView = 'dashboard';
+    state.statusText = 'Scanning your Following and Followers lists...';
+    render();
+
+    try {
+      const previous = state.scanOwner === userId ? state.followers : null;
+      const counts = await profileCounts(userId, job);
+      await job.delay(getSpeedDelay());
+      const followingList = counts.following === 0 ? [] : await fetchFollowList(userId, 'following', counts.following, job);
+      if (previous) {
+        const oldIds = new Set(state.following.map(u => u.id));
+        const ids = new Set(followingList.map(u => u.id));
+        state.details.push(`Compared with last scan: ${followingList.filter(u => !oldIds.has(u.id)).length} added, ${state.following.filter(u => !ids.has(u.id)).length} missing from Following`);
+      }
+      await job.delay(getSpeedDelay());
+      const followersList = counts.followers === 0 ? [] : await fetchFollowList(userId, 'followers', counts.followers, job);
+
+      await job.checkpoint();
+      const prepared = followingList.length + followersList.length >= 50000
+        ? await prepareLists(followingList, followersList, job) : null;
+      await job.checkpoint();
+      state.newUnfollowers = missingFollowers(previous || [], followersList);
+      state.incomplete = false;
+      state.previousFollowerCount = previous?.length ?? null;
+      state.scanOwner = userId;
+      state.following = followingList;
+      state.followers = followersList;
+      relationships = prepared;
+
+      lastComplete = Date.now();
+      integrity = 'Complete';
+      saveJson(STORAGE_KEYS.cache, {
+        timestamp: lastComplete, lastComplete,
+        countsVerified: true,
+        userId: state.scanOwner,
+        previousFollowerCount: state.previousFollowerCount,
+        newUnfollowers: state.newUnfollowers,
+        following: followingList,
+        followers: followersList
+      });
+
+      state.statusText = `Scan complete: ${followingList.length} Following and ${followersList.length} Followers.`;
+    } catch (err) {
+      if (job.signal.aborted) {
+        state.details = [];
+        state.statusText = 'Scan cancelled. Previous results kept.';
+        return;
+      }
+      state.incomplete = true;
+      integrity = 'Partial · Unverified';
+      state.details.push('Incomplete scan discarded. Previous results kept.');
+      const lastScan = loadJson(STORAGE_KEYS.cache, null);
+      if (lastScan?.userId === userId) {
+        saveJson(STORAGE_KEYS.cache, { ...lastScan, countsVerified: false });
+      }
+      state.statusText = `Scan interrupted: ${err.message}. Results not updated. Unfollow disabled.`;
+    } finally {
+      scan = null;
+      state.scanning = false;
+      if (!job.closed) render();
+    }
+  }
+
+  // Scans replace the arrays. Reuse the indexes across UI changes.
+  let relationships, filterCache, listPage = 0, lastPageKey = '';
+  const PAGE_SIZE = 50;
+  const keyOf = u => u.username.toLowerCase();
+  function* indexLists(following, followers) {
+    const outgoing = new Map(), incoming = new Map();
+    const friends = [], notFollowingBack = [], fans = [];
+    let count = 0;
+    for (const user of followers) {
+      incoming.set(keyOf(user), user);
+      if (++count % 8192 === 0) yield;
+    }
+    for (const user of following) {
+      const key = keyOf(user);
+      outgoing.set(key, user);
+      (incoming.has(key) ? friends : notFollowingBack).push(user);
+      if (++count % 8192 === 0) yield;
+    }
+    for (const user of followers) {
+      if (!outgoing.has(keyOf(user))) fans.push(user);
+      if (++count % 8192 === 0) yield;
+    }
+    return {following, followers, outgoing, incoming, friends, notFollowingBack, fans};
+  }
+
+  async function prepareLists(following, followers, job) {
+    const iterator = indexLists(following, followers);
+    let deadline = performance.now() + 7;
+    for (let step = iterator.next(); ; step = iterator.next()) {
+      if (step.done) return step.value;
+      if (performance.now() >= deadline) {
+        if (globalThis.scheduler?.yield) await globalThis.scheduler.yield();
+        else await new Promise(resolve => setTimeout(resolve, 0));
+        if (job) await job.checkpoint();
+        deadline = performance.now() + 7;
+      }
+    }
+  }
+
+function render(){ $('actions').innerHTML = `            ${state.scanning ? `
+              <button class="il-btn il-scan-btn" data-action="pause-scan">${scan.paused ? 'Resume' : 'Pause'}</button>
+              <button class="il-btn danger" data-action="cancel-scan">Cancel Scan</button>
+            ` : `<button class="il-btn il-scan-btn" data-action="start-scan" ${state.unfollowing ? 'disabled' : ''}>Scan Now</button>`}
+`;
+  const buttons=$('actions');
+  const root=buttons;
+  const start=root.querySelector('[data-action="start-scan"]');
+  if(start)start.addEventListener('click',()=>{trace=[];finished=0});
+      root.querySelector('[data-action="pause-scan"]')?.addEventListener('click', togglePause);
+    root.querySelector('[data-action="cancel-scan"]')?.addEventListener('click', () => scan?.cancel());
+    root.querySelector('[data-action="start-scan"]')?.addEventListener('click', () => {
+      if (lastComplete && !state.incomplete && Date.now()-lastComplete < 60000 &&
+          !confirm('A complete scan is less than a minute old. Scan again? Cancel to keep the current results.')) return;
+      startScan();
+    });
+
+  if(testing)buttons.style.pointerEvents='none';else buttons.style.pointerEvents='';
+  buttons.inert=testing;
+  if(state.statusText.startsWith('Fetching'))finished=trace.length;
+  if(state.statusText.startsWith('Scan complete'))finished=8;
+  if(state.statusText.startsWith('Scan cancelled'))finished=0;
+  $('status').textContent=(scan?.paused?'Paused · ':'')+state.statusText;
+  renderLog();
+}
+const press=action=>document.querySelector('[data-action="'+action+'-scan"]').click();
+const waitFor=async fn=>{for(let i=0;i<250;i++){if(fn())return;await tick(10)}throw Error('Check timed out')};
+let total=0;
+function check(ok,label){
+ if(!ok)throw Error(label);
+ const el=document.createElement('div');el.textContent='✓  '+label;$('checks').append(el);total++;
+}
+$('again').onclick=()=>location.reload();
+$('again').disabled=true;
+try{
+ render();press('start');await waitFor(()=>state.statusText.includes('page 1'));
+ press('pause');const mark=trace.length;await tick(220);
+ check(scan.paused&&mark===2&&trace.length===mark,'Pause held after page 1. No extra request started.');
+ press('pause');await waitFor(()=>!state.scanning);
+ check(trace.join(',')==='profile1,following1,following2,following3,following4,followers1,followers2,followers3','Resume continued at page 2 without repeating a page.');
+ check(state.following.length===20&&state.followers.length===15,'Complete scan saved 20 following and 15 followers.');
+ const previous=localStorage.get('mock');
+ press('start');await waitFor(()=>trace.length===2);press('pause');await tick(120);
+ check(trace.length===2&&!state.statusText.includes('page 1'),'An in-flight response waited while paused.');
+ press('cancel');await waitFor(()=>!state.scanning);
+ check(previous===localStorage.get('mock')&&state.statusText.includes('cancelled'),'Cancel while paused preserved the previous snapshot.');
+ press('start');await waitFor(()=>trace.length===1);press('cancel');await waitFor(()=>!state.scanning);
+ check(aborted===1&&trace.length===1,'Cancel aborted a pending mock request.');
+ press('start');await waitFor(()=>state.statusText.includes('page 1'));press('cancel');await waitFor(()=>!state.scanning);await tick(100);
+ check(trace.length===2&&previous===localStorage.get('mock'),'Cancel between pages prevented further requests.');
+ limited=true;press('start');await waitFor(()=>!state.scanning);
+ check(trace.length===1&&state.statusText.includes('429'),'Rate limit stopped the scan without a retry.');
+ limited=false;press('start');await tick(20);
+ check(trace.length===0&&remaining()>0,'Cooldown blocked another scan without a request.');
+ deadline=0;localStorage.delete(cooldownKey);press('start');await waitFor(()=>!state.scanning);
+ check(trace.length===8&&state.statusText.startsWith('Scan complete'),'A new scan completed after cancellation and rate limiting.');
+ $('result').textContent=total+' of 10 checks passed';
+ testing=false;render();
+}catch(e){$('result').textContent='Test failed: '+e.message}
+$('again').disabled=false;
+})();
+</script></html>

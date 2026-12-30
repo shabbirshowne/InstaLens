@@ -1,0 +1,234 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; worker-src blob:; base-uri 'none'; form-action 'none'">
+<title>InstaLens · Offline archive</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6fa;color:#192238;font:15px/1.5 system-ui,sans-serif}main{max-width:1170px;margin:auto;padding:28px 4%}header,.bar,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.row{justify-content:space-between}h1,h2,p{margin:0}h1{font-size:29px;letter-spacing:-1.3px;background:linear-gradient(105deg,#df6211,#ce1667,#6b36bd);color:transparent;background-clip:text}h2{font-size:21px;letter-spacing:-.5px}small,p,#info{color:#526179}small{font-size:13px}.tag{color:#116451;background:#dff5eb;padding:5px 12px;border-radius:30px;font-size:13px;font-weight:650}section,article{background:white;border:1px solid #dfe4ee;border-radius:18px;padding:20px;margin:18px 0}button,input,select{font:inherit;font-size:14px;border-radius:10px;border:1px solid #d3dae6;color:inherit;background:white;padding:9px 13px;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{border-color:#7254bc;background:#f7f4ff}button:disabled{opacity:.5;cursor:default}.primary,.primary:hover{background:#652eb5;color:white;border-color:#652eb5}.active,.active:hover{background:#192238;color:white}#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}article{margin:0;padding:14px 20px}strong{display:block;font-size:29px}#tip{margin-top:10px;font-size:14px;color:#4f4079}.bar{margin-top:15px}nav{gap:6px}nav button{font-size:13px;padding:8px 10px;border-radius:24px}#q{flex:1;min-width:140px}#list{margin:14px 0}.row{border-top:1px solid #edf0f6;padding:11px 2px;overflow-wrap:anywhere}.avatar{width:36px;height:36px;display:inline-grid;place-items:center;border-radius:50%;background:#f0e9ff;color:#6828b0;margin-right:12px;font-weight:700}.row b{flex:1;min-width:0}.row button{padding:5px 10px}#info{margin-top:12px;font-size:14px}.error{color:#a22433!important}footer{font-size:13px;color:#58657d}#pick{border:2px dashed #c6b9e5;background:linear-gradient(115deg,#fff,#faf8ff)}@media(max-width:680px){#stats{grid-template-columns:1fr 1fr}section{padding:13px}main{padding:16px 3%}.bar{gap:6px}button{padding:8px}h1{font-size:25px}}
+body{background:linear-gradient(150deg,#eeeafc,#f6f8fc 42%) fixed;overflow-wrap:anywhere;color-scheme:light}
+section,article{box-shadow:0 5px 22px #17204407}
+#pick{border:1px solid #d2c9ec;background:linear-gradient(120deg,#fff,#f8f5ff);padding:clamp(15px,3vw,30px)}
+#pick p{margin-top:6px}
+button,select,input{min-height:42px;transition:background-color .15s,border-color .15s}
+:focus-visible{outline:3px solid #9466db;outline-offset:2px}
+.row:hover{background:#f7f6ff}
+#stats article{border-top:3px solid #7552ba}
+#stats article:nth-child(2){border-top-color:#d63b78}
+#stats article:nth-child(3){border-top-color:#dd8626}
+#stats article:nth-child(4){border-top-color:#168979}
+@media(max-width:680px){button,input,select{min-height:44px}input,select{font-size:16px}#stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}article{padding:10px}strong{font-size:22px}nav{display:grid;grid-template-columns:1fr 1fr}#q,#choose{width:100%;flex-basis:100%}#demo,#reset{flex:1}nav button{white-space:normal}#list .row{gap:4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<main><header><div class="bar" style="margin:0"><h1>InstaLens</h1><small>v1.0.9</small></div><span class="tag">● Offline · Read only</span></header>
+<section id="pick"><h2>Instagram archive</h2>
+<p>Extract your ZIP. Choose following.json and all followers_*.json files together, or drop them here.</p>
+<div class="bar"><button class="primary" id="choose">Choose JSON files</button><button id="demo">Try sample data</button><button id="reset">Clear data</button>
+<input hidden id="files" type="file" accept=".json,application/json" multiple></div>
+<div role="status" id="info">Files stay in this tab. No login or internet required.</div></section>
+<div id="stats"></div>
+<section><nav id="tabs"></nav><div id="tip"></div>
+<div class="bar"><input id="q" type="search" placeholder="Search usernames" aria-label="Search usernames"><select id="order" aria-label="Sort"><option>Original order</option><option>A–Z</option><option>Z–A</option></select><button id="copy">Copy</button><button id="csv">CSV</button><button id="json">JSON</button></div>
+<div class="bar"><label>Page <input id="jump" type="number" min="1" style="width:100px"></label><small id="page"></small></div><div id="list" style="max-height:420px;overflow:auto"></div><div class="row"><button id="prev">Previous</button><button id="next">Next</button></div></section>
+<footer>Optional files: pending_follow_requests.json and an older set of followers files for comparison. Use one account per comparison. Stars stay in memory until cleared. Refreshing removes imported data.</footer></main>
+<script>
+const sampleFiles={"followers_1.json": [{"string_list_data": [{"value": "cedar.demo"}]}, {"string_list_data": [{"value": "maple.demo"}]}, {"string_list_data": [{"value": "river.demo"}]}], "followers_2.json": [{"string_list_data": [{"value": "RIVER.demo"}]}, {"string_list_data": [{"value": "amber.demo"}]}, {"string_list_data": [{"value": "pine.demo"}]}], "following.json": {"relationships_following": [{"title": "cedar.demo", "string_list_data": [{"href": "https://www.instagram.com/_u/cedar.demo"}]}, {"title": "maple.demo", "string_list_data": [{"href": "https://www.instagram.com/_u/maple.demo"}]}, {"title": "river.demo", "string_list_data": [{"href": "https://www.instagram.com/_u/river.demo"}]}, {"title": "ocean.demo", "string_list_data": [{"href": "https://www.instagram.com/_u/ocean.demo"}]}, {"title": "cloud.demo", "string_list_data": [{"href": "https://www.instagram.com/_u/cloud.demo"}]}, {"title": "fern.demo", "string_list_data": [{"href": "https://www.instagram.com/_u/fern.demo"}]}]}, "pending_follow_requests.json": {"relationships_follow_requests_sent": [{"string_list_data": [{"value": "forest.demo"}]}]}};
+function archiveWorker(){
+// Stream array entries. Parse wrapper fields separately so their order does not matter.
+async function readEntries(file,key,accept){
+  const reader=file.stream().pipeThrough(new TextDecoderStream()).getReader();
+  let phase='root',wrapped=false,found=false,field='',token='',quoted=false,escaped=false,depth=0;
+  const bad=()=>{throw Error('Invalid JSON structure.')};
+  try {
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      for(let i=0;i<value.length;i++){
+        const ch=value[i];
+        if(phase==='entry'||phase==='metadata'||phase==='name'){
+          if(phase==='metadata'&&!quoted&&!depth&&(ch===','||ch==='}')){
+            JSON.parse(token);token='';phase='after';i--;continue;
+          }
+          if(token.length>=1048576)throw Error('JSON entry or metadata field exceeds 1 Mi characters.');
+          token+=ch;
+          if(quoted){
+            if(escaped)escaped=false;
+            else if(ch==='\\')escaped=true;
+            else if(ch==='"'){
+              quoted=false;
+              if(phase==='name'){field=JSON.parse(token);token='';phase='colon'}
+            }
+          }else if(ch==='"')quoted=true;
+          else if(ch==='{'||ch==='[')depth++;
+          else if(ch==='}'||ch===']'){
+            if(--depth<0)bad();
+            if(phase==='entry'&&depth===0){
+              accept(JSON.parse(token));token='';phase='comma';
+            }
+          }
+          continue;
+        }
+        if(/[ \t\r\n]/.test(ch))continue;
+        if(phase==='root'&&ch==='{'){wrapped=true;phase='key'}
+        else if(phase==='key'&&ch==='"'){phase='name';token=ch;quoted=true}
+        else if(phase==='colon'&&ch===':')phase='value';
+        else if(phase==='value'&&field!==key){phase='metadata';i--}
+        else if((phase==='root'||phase==='value')&&ch==='['&&!found){found=true;phase='first'}
+        else if(ch===']'&&(phase==='first'||phase==='comma'))phase=wrapped?'after':'done';
+        else if(ch==='}'&&phase==='after'&&found)phase='done';
+        else if(ch===','&&phase==='after')phase='key';
+        else if(ch===','&&phase==='comma')phase='next';
+        else if(ch==='{'&&(phase==='first'||phase==='next')){recordStart()}
+        else bad();
+      }
+    }
+    if(phase!=='done')throw Error('Incomplete JSON file.');
+  }finally{await reader.cancel().catch(()=>{});}
+  function recordStart(){token='{';depth=1;phase='entry'}
+}
+const empty = () => ({followers:[], following:[], pending:[], parts:0, duplicates:0, hasPending:false});
+function username(entry) {
+  const item = entry?.string_list_data?.[0] || entry;
+  let value = item?.value || entry?.title || entry?.username;
+  if (!value && item?.href) {
+    const match = String(item.href).match(/^https:\/\/(?:www\.)?instagram\.com\/(?:_u\/)?([\w.]+)\/?(?:[?#].*)?$/i);
+    value = match?.[1];
+  }
+  if(typeof value !== 'string' || !/^@?[a-z0-9._]{1,30}$/i.test(value.trim()))
+    throw Error('Invalid username in archive. Check the file format.');
+  return value.trim().replace(/^@/,'').toLowerCase();
+}
+async function parseFiles(files, older=false) {
+  const result=empty(), parts=new Set(), seen={followers:new Set(),following:new Set(),pending:new Set()};
+  let hasFollowing=false;
+  for(const file of files){
+    const name=file.name.toLowerCase(), part=/^followers(?:_(\d+))?\.json$/.exec(name);
+    let kind;
+    if(part) {
+      const n=Number(part[1]||1);
+      if(!Number.isSafeInteger(n)||n<1||parts.has(n)) throw Error('Check for duplicate or invalid follower file numbers.');
+      parts.add(n); kind='followers';
+    } else if(!older && name==='following.json' && !hasFollowing){hasFollowing=true;kind='following'}
+    else if(!older && name==='pending_follow_requests.json' && !result.hasPending){result.hasPending=true;kind='pending'}
+    else throw Error('Choose only the requested JSON files, once each.');
+    const key={followers:'relationships_followers',following:'relationships_following',pending:'relationships_follow_requests_sent'}[kind];
+    await readEntries(file,key,entry=>{
+      const user=username(entry);
+      if(seen[kind].has(user)){result.duplicates++;return}
+      if(seen[kind].size>=1000000)throw Error('Use InstaLens Disk Mode above one million usernames per list.');
+      seen[kind].add(user); result[kind].push(user);
+    });
+  }
+  if(!parts.size||(!older&&!hasFollowing))throw Error(older?'Choose older followers files.':'Select following.json and all follower files together.');
+  for(let i=1;i<=parts.size;i++) if(!parts.has(i)) throw Error('Missing followers_'+i+'.json. Select every part.');
+  result.parts=parts.size;
+  return result;
+}
+function groups(data,previous,stars){
+  const f=new Set(data.followers),g=new Set(data.following);
+  return {'Not Following Back':data.following.filter(x=>!f.has(x)),Fans:data.followers.filter(x=>!g.has(x)),
+    Friends:data.following.filter(x=>f.has(x)),Followers:data.followers,Following:data.following,
+    'New Unfollowers':previous?.filter(x=>!f.has(x))||[],Pending:data.pending,Whitelist:[...stars]};
+}
+let data=empty(),older=null,stars=new Set(),lists=groups(data,older,stars),cache=null,info='',loaded=false;
+function query(m){
+ const source=lists[m.tab],key=m.q+'|'+m.sort;
+ if(cache?.source===source&&key===cache.key)return cache.rows;
+ let rows=m.q?source.filter(x=>x.includes(m.q)):source;
+ if(m.sort){if(rows===source)rows=rows.slice();rows.sort();if(m.sort===2)rows.reverse()}
+ cache={source,key,rows};return rows;
+}
+function reply(m){
+ const rows=query(m),start=50*Math.min(Math.max(0,m.page),Math.max(0,Math.ceil(rows.length/50)-1));
+ const counts=Object.fromEntries(Object.entries(lists).map(([k,v])=>[k,v.length]));
+ postMessage({id:m.id,counts,info,start,total:rows.length,visible:rows.slice(start,start+50).map(u=>[u,stars.has(u)]),loaded,compared:!!older,pending:data.hasPending,tab:m.tab});
+}
+onmessage=async({data:m})=>{
+ try{
+   if(m.files){
+     const next=await parseFiles(m.files,m.compare);
+     if(m.compare){older=next.followers;info='Compared with '+older.length+' earlier followers.'}
+     else{data=next;older=null;stars.clear();loaded=true;info=(m.sample?'Sample data':'Archive loaded')+' · '+data.parts+' follower file(s) · '+data.duplicates+' duplicate(s) removed. Counts reflect selected files only.'}
+     lists=groups(data,older,stars);cache=null;
+   }
+   if(m.star){if(stars.has(m.star))stars.delete(m.star);else stars.add(m.star);lists.Whitelist=[...stars]}
+   if(m.format){
+     const rows=query(m);
+     if(m.format==='copy'){postMessage({copy:rows.join('\n'),count:rows.length});return}
+     const json=m.format==='json',chunks=[json?'[':'username'];
+     for(let i=0;i<rows.length;i+=5000){
+       const slice=rows.slice(i,i+5000);
+       chunks.push(json?(i?',':'')+slice.map(username=>JSON.stringify({username})).join(','):'\r\n'+slice.join('\r\n'));
+     }
+     if(json)chunks.push(']');
+     postMessage({blob:new Blob(chunks,{type:json?'application/json':'text/csv'}),file:'instalens-'+m.tab.toLowerCase().replaceAll(' ','-')+'.'+m.format});return;
+   }
+   reply(m);
+ }catch(e){postMessage({id:m.id,error:e.message})}
+};
+
+}
+const $=id=>document.getElementById(id);
+const url=URL.createObjectURL(new Blob(['('+archiveWorker.toString()+')()'],{type:'text/javascript'}));
+const worker=new Worker(url);
+URL.revokeObjectURL(url);
+let active='Not Following Back',page=0,revision=0,busy=false,timer,latest;
+function status(text,error=false){$('info').textContent=text;$('info').className=error?'error':''}
+function element(tag,text,cls=''){const el=document.createElement(tag);el.textContent=text;el.className=cls;return el}
+function button(text,fn,cls){const el=element('button',text,cls);el.onclick=fn;return el}
+function request(extra={}){
+ if(busy)return;
+ clearTimeout(timer);
+ if(extra.files){busy=true;$('stats').nextElementSibling.inert=true;status('Reading files locally…');$('choose').disabled=$('demo').disabled=true;}
+ worker.postMessage({id:extra.format?revision:++revision,tab:active,page,q:$('q').value.trim().toLowerCase().replace(/^@/,''),sort:$('order').selectedIndex,...extra});
+}
+function load(files,compare=false,sample=false){
+ if(!files.length||busy)return;
+ if([...files].reduce((sum,f)=>sum+f.size,0)>512*1024*1024){
+   status('Large input. Use InstaLens Disk Mode for files over 512 MiB. Current results unchanged.',true);return;
+ }
+ request({files:[...files],sample,compare,tab:compare?'New Unfollowers':'Not Following Back',page:0,q:'',sort:0});
+}
+function unlock(){
+ busy=false;$('stats').nextElementSibling.inert=false;$('choose').disabled=$('demo').disabled=false;
+}
+worker.onerror=()=>{unlock();status('Worker unavailable. Reopen in a current browser.',true)};
+worker.onmessage=async({data:r})=>{
+ if(r.blob){const a=element('a','');a.href=URL.createObjectURL(r.blob);a.download=r.file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);return}
+ if('copy' in r){try{await navigator.clipboard.writeText(r.copy);status('Copied '+r.count+' usernames.')}catch{status('Use CSV or JSON if clipboard access is blocked.',true)}return}
+ if(r.id!==revision)return;
+ if(r.error){unlock();status(r.error+' Current results unchanged.',true);return}
+ if(busy){unlock();$('q').value='';$('order').selectedIndex=0}
+ latest=r;active=r.tab;page=r.start/50;
+ status(r.info||'Files stay in this tab. No login or internet required.');
+ const c=r.counts;
+ $('stats').replaceChildren(...Object.entries({Followers:c.Followers,Following:c.Following,Friends:c.Friends,'Follow ratio':c.Following?(c.Followers/c.Following).toFixed(2)+'×':'—'}).map(([k,v])=>{const a=element('article','');a.append(element('small',k),element('strong',typeof v==='number'?v.toLocaleString('en-US'):v));return a}));
+ $('tabs').replaceChildren(...Object.keys(c).map(k=>button(k+' ('+c[k].toLocaleString('en-US')+')',()=>{active=k;page=0;$('q').value='';request()},active===k?'active':'')));
+ $('tip').replaceChildren();
+ if(active==='New Unfollowers'){
+   $('tip').textContent=!r.loaded?'Load your current archive first.':r.compared?'Missing usernames may also be renamed or unavailable. ':'Compare with an older export from the same account. ';
+   if(r.loaded)$('tip').append(button('Choose older followers',()=>{const input=document.createElement('input');input.type='file';input.accept='.json';input.multiple=true;input.onchange=()=>load(input.files,true);input.click()}));
+ }
+ if(active==='Pending'&&!r.pending)$('tip').textContent='Include pending_follow_requests.json with the other files to see sent requests.';
+ if(!r.star)$('list').scrollTop=0;
+ $('list').replaceChildren(...r.visible.map(([u,saved])=>{
+   const row=element('div','','row'),name=element('b','@'+u);name.prepend(element('span',u[0].toUpperCase(),'avatar'));
+   row.append(name,button(saved?'★ Saved':'☆ Save',()=>request({star:u})));return row;
+ }));
+ if(!r.total)$('list').append(element('p',r.loaded?'No matching accounts.':'Choose files or try the sample to see your lists.'));
+ $('page').textContent=r.total?(r.start+1)+'–'+(r.start+r.visible.length)+' of '+r.total.toLocaleString('en-US'):'0 accounts';
+ $('prev').disabled=!page;$('next').disabled=r.start+50>=r.total;
+ $('jump').value=page+1;$('jump').max=Math.max(1,Math.ceil(r.total/50));
+ for(const id of ['csv','json','copy'])$(id).disabled=!r.total;
+};
+$('choose').onclick=()=>$('files').click();
+$('files').onchange=e=>{load(e.target.files);e.target.value=''};
+$('pick').ondragover=e=>e.preventDefault();
+$('pick').ondrop=e=>{e.preventDefault();load(e.dataTransfer.files)};
+$('reset').onclick=()=>location.reload();
+$('q').oninput=()=>{page=0;clearTimeout(timer);timer=setTimeout(()=>request(),120)};
+$('order').onchange=()=>{page=0;request()};
+$('prev').onclick=()=>{page--;request()};$('next').onclick=()=>{page++;request()};
+$('jump').onchange=e=>{page=Math.max(0,Math.floor(Number(e.target.value)||1)-1);request()};
+for(const format of ['csv','json','copy'])$(format).onclick=()=>request({format});
+$('demo').onclick=()=>load(Object.entries(sampleFiles).map(([name,obj])=>new File([JSON.stringify(obj)],name)),false,true);
+request();
+</script></html>

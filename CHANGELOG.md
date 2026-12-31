@@ -1,6 +1,30 @@
 # InstaLens change history
 
-This history summarizes local builds. Version numbers below do not imply that GitHub tags or separate releases exist.
+See [GitHub Releases](https://github.com/shabbirshowne/InstaLens/releases) for published versions and downloads. Some earlier milestones were combined into a single release.
+
+## v1.1.0 · Advanced Analytics
+
+### Analytics and storage
+
+- Compare two snapshots across six relationship groups. Inspect a username’s timeline and chart growth by observation, day, week or month.
+- Separate histories by account label. Review per-date storage, back up archive history and restore it into an empty profile.
+- Add Device & Storage Check with Browser Mode and Disk Mode recommendations. Support up to one million unique names per browser list and 50 million input rows per disk list.
+
+### Live scan accuracy
+
+- Show Instagram Count and Available Accounts separately. Detect repeated IDs and allow one bounded recheck without merging passes.
+- Continue to Followers after a finished Following list differs from the profile. Show read-only analytics while preserving the last complete history.
+- Add List Reconciliation for both lists, including pasted usernames. Direct Check uses exact matches in Instagram’s own search dialogs. Missing results remain unconfirmed.
+- Disable unfollow on partial scans or disputed comparisons. Respect server waits, extend repeated cooldowns and stop on session errors.
+
+### Documentation and community
+
+- Refresh the cover, feature illustration and illustrated tutorial. Label the JavaScript file with the build version.
+- Add community conduct, security, accessibility and support guidance, issue templates and a pull request checklist.
+
+### Known limits
+
+Live results depend on the visible Instagram interface, language, session and pagination. A complete count cannot establish that every identity matches. Mobile live workflows remain unverified.
 
 ## v1.0.9 · Smart Protection
 

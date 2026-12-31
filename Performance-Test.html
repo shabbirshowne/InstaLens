@@ -4,21 +4,273 @@
 <title>InstaLens · Offline archive</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f6fa;color:#192238;font:15px/1.5 system-ui,sans-serif}main{max-width:1170px;margin:auto;padding:28px 4%}header,.bar,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.row{justify-content:space-between}h1,h2,p{margin:0}h1{font-size:29px;letter-spacing:-1.3px;background:linear-gradient(105deg,#df6211,#ce1667,#6b36bd);color:transparent;background-clip:text}h2{font-size:21px;letter-spacing:-.5px}small,p,#info{color:#526179}small{font-size:13px}.tag{color:#116451;background:#dff5eb;padding:5px 12px;border-radius:30px;font-size:13px;font-weight:650}section,article{background:white;border:1px solid #dfe4ee;border-radius:18px;padding:20px;margin:18px 0}button,input,select{font:inherit;font-size:14px;border-radius:10px;border:1px solid #d3dae6;color:inherit;background:white;padding:9px 13px;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{border-color:#7254bc;background:#f7f4ff}button:disabled{opacity:.5;cursor:default}.primary,.primary:hover{background:#652eb5;color:white;border-color:#652eb5}.active,.active:hover{background:#192238;color:white}#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}article{margin:0;padding:14px 20px}strong{display:block;font-size:29px}#tip{margin-top:10px;font-size:14px;color:#4f4079}.bar{margin-top:15px}nav{gap:6px}nav button{font-size:13px;padding:8px 10px;border-radius:24px}#q{flex:1;min-width:140px}#list{margin:14px 0}.row{border-top:1px solid #edf0f6;padding:11px 2px;overflow-wrap:anywhere}.avatar{width:36px;height:36px;display:inline-grid;place-items:center;border-radius:50%;background:#f0e9ff;color:#6828b0;margin-right:12px;font-weight:700}.row b{flex:1;min-width:0}.row button{padding:5px 10px}#info{margin-top:12px;font-size:14px}.error{color:#a22433!important}footer{font-size:13px;color:#58657d}#pick{border:2px dashed #c6b9e5;background:linear-gradient(115deg,#fff,#faf8ff)}@media(max-width:680px){#stats{grid-template-columns:1fr 1fr}section{padding:13px}main{padding:16px 3%}.bar{gap:6px}button{padding:8px}h1{font-size:25px}}
+body{background:linear-gradient(150deg,#eeeafc,#f6f8fc 42%) fixed;overflow-wrap:anywhere;color-scheme:light}
+section,article{box-shadow:0 5px 22px #17204407}
+#pick{border:1px solid #d2c9ec;background:linear-gradient(120deg,#fff,#f8f5ff);padding:clamp(15px,3vw,30px)}
+#pick p{margin-top:6px}
+button,select,input{min-height:42px;transition:background-color .15s,border-color .15s}
+:focus-visible{outline:3px solid #9466db;outline-offset:2px}
+.row:hover{background:#f7f6ff}
+#stats article{border-top:3px solid #7552ba}
+#stats article:nth-child(2){border-top-color:#d63b78}
+#stats article:nth-child(3){border-top-color:#dd8626}
+#stats article:nth-child(4){border-top-color:#168979}
+@media(max-width:680px){button,input,select{min-height:44px}input,select{font-size:16px}#stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}article{padding:10px}strong{font-size:22px}nav{display:grid;grid-template-columns:1fr 1fr}#q,#choose{width:100%;flex-basis:100%}#demo,#reset{flex:1}nav button{white-space:normal}#list .row{gap:4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.ia{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#19223b;--ink:#17213a;--purple:#6140c5;--green:#08765e;--muted:#57657d;--rule:#e1e5f0;max-width:1160px;margin:18px auto;text-align:left}
+.ia *{box-sizing:border-box;min-width:0}
+.ia h2,.ia h3,.ia p{margin:0;color:inherit;font-weight:inherit}
+.ia h2{font-size:clamp(24px,3vw,32px);line-height:1.15;font-weight:750;letter-spacing:-1.1px}
+.ia h3{font-size:17px;font-weight:700;letter-spacing:-.35px}
+.ia small,.ia .muted{font-size:13px;color:var(--muted)}
+.ia .eyebrow{font-size:11px;font-weight:750;letter-spacing:1.6px;text-transform:uppercase;color:var(--purple);margin-bottom:5px}
+.ia .flex{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.ia .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ia label{font-size:12px;font-weight:600;color:var(--muted)}
+.ia :is(button,input,select){font:inherit;line-height:1.3;min-height:38px;color:var(--ink);background:white;border:1px solid #d9dfec;border-radius:10px;padding:8px 11px;max-width:100%;transition:border-color .14s,background-color .14s}
+.ia label select{display:block;font-size:13px;margin-top:3px}
+.ia button{cursor:pointer;font-weight:600;font-size:13px}
+.ia button:hover:not(:disabled){border-color:#8b73d5;background:#f6f4ff;color:#47339a}
+.ia button:disabled{opacity:.5;cursor:default}
+.ia :focus-visible{outline:3px solid #917ee0;outline-offset:2px}
+.ia button[aria-pressed=true]{background:#ede8ff;color:#49269e;border-color:#c9baf9}
+.ia .box{background:white;border:1px solid var(--rule);border-radius:18px;padding:19px;box-shadow:0 3px 10px #222d5305}
+.ia .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:17px 0 12px}
+.ia .metric{position:relative;overflow:hidden}
+.ia .metric b{display:block;font-size:30px;letter-spacing:-1px;font-weight:720;color:inherit;font-variant-numeric:tabular-nums}
+.ia .metric:first-child{background:linear-gradient(117deg,#30255e,#5841b6);color:white;border-color:transparent}
+.ia .metric:first-child small{color:#f2eeff}
+.ia .metric:first-child:after{content:"";position:absolute;right:-42px;top:-36px;width:112px;height:112px;border:16px solid #ffffff10;border-radius:50%;pointer-events:none}
+.ia .split{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(270px,1fr);gap:12px;margin:12px 0}
+.ia .chart{width:100%;height:auto;display:block;overflow:visible;margin:14px 0 4px}
+.ia .line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.ia .line:last-child{border:0}
+.ia .chip{padding:4px 9px;background:#ebf8f4;color:#086651;border-radius:8px;font-size:12px;font-weight:650;white-space:nowrap}
+.ia .loss{color:#a03e53;background:#fff0f2}
+.ia .groups{display:grid;gap:6px;margin-top:12px}
+.ia .groups button{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;width:100%}
+.ia .name{background:none;color:var(--purple);border:none;padding:4px;text-align:left;overflow-wrap:anywhere}
+.ia .scroll{max-height:308px;overflow:auto;margin:10px 0;scrollbar-gutter:stable}
+.ia .public-note{margin:15px 0;color:var(--muted);font-size:13px}
+.ia .empty{padding:22px 0;color:var(--muted)}
+.ia .picked{background:#f6f4ff}
+.ia .history{margin-top:12px}
+.ia .foot{border-top:1px solid var(--rule);padding-top:10px;margin-top:10px}
+@media(max-width:820px){.ia .grid,.ia .split{grid-template-columns:repeat(2,minmax(0,1fr))}.ia .split{grid-template-columns:100%}.ia .groups{grid-template-columns:repeat(2,minmax(0,1fr))}.ia .box{padding:13px}.ia .metric b{font-size:24px}.ia :is(button,input,select){min-height:44px}.ia input{font-size:16px}}
+@media(max-width:520px){.ia .groups{grid-template-columns:100%}.ia .grid{gap:6px}.ia .tools label,.ia label select,.ia input{width:100%}.ia .line{flex-wrap:wrap}.ia .metric b{font-size:21px}.ia .chart{min-height:140px}.ia .box{padding:11px}}
+@media(prefers-reduced-motion:reduce){.ia *{transition:none!important}}
 </style>
-<main><header><div class="bar" style="margin:0"><h1>InstaLens</h1><small>v1.0.9</small></div><span class="tag">● Offline · Read only</span></header>
+<main><header><div class="bar" style="margin:0"><h1>InstaLens</h1><small>v1.1.0</small></div><span class="tag">● Offline · Read only</span></header>
 <section id="pick"><h2>Instagram archive</h2>
 <p>Extract your ZIP. Choose following.json and all followers_*.json files together, or drop them here.</p>
+<div class="bar"><label>Account label <input id="account" maxlength="30" placeholder="Your Instagram username"></label><button id="switchProfile">Open history</button><button id="sampleProfile">Sample history</button></div>
+<small>Enter the same label before importing each export. Labels stay in this tab. Ownership cannot be verified from the files.</small>
 <div class="bar"><button class="primary" id="choose">Choose JSON files</button><button id="demo">Try sample data</button><button id="reset">Clear data</button>
 <input hidden id="files" type="file" accept=".json,application/json" multiple></div>
-<div role="status" id="info">Files stay in this tab. No login or internet required.</div></section>
-<div id="stats"></div>
+<small id="loadedProfile"></small><div role="status" id="info">Files stay in this tab. No login or internet required.</div></section>
+<details id="historyPanel" style="background:white;padding:14px;border:1px solid #ddd9ef;border-radius:16px;margin-bottom:16px"><summary style="cursor:pointer;font-weight:700;color:#5835b1">Analytics · Compare full exports</summary>
+<p>Use complete exports from the same account. Save each after loading it above. Username changes can look like losses. History stays in this tab and clears on refresh. Up to 1 million unique usernames per list. Save dates from one account only.</p>
+<section style="background:#f6f7fc;padding:14px;border-radius:14px;margin:10px 0">
+<strong id="profileTitle"></strong>
+<p id="confidence" role="status"></p>
+<details><summary style="cursor:pointer;font-weight:650">Storage manager &amp; backup</summary>
+<p id="usage"></p><progress id="meter" max="192" value="0" style="width:100%;accent-color:#6543cb"></progress>
+<div id="sizes" style="max-height:145px;overflow:auto"></div>
+<div class="bar"><button id="backup">Download history</button><button id="restore">Restore history</button><input type="file" hidden id="backupFile" accept=".ilens"></div>
+<small>One profile per backup. Files contain unencrypted usernames and dates. Keep them private. Restore into an empty history with the same label.</small></details></section>
+<div class="bar"><label>Export date <input type="date" id="asof"></label><button id="savepoint" type="button">Save current snapshot</button></div><div class="ia" id="insights"></div></details>
+<details open style="padding:14px 18px;margin-bottom:16px;border-radius:14px;background:#edf3ff;color:#223765"><summary style="font-weight:650;cursor:pointer">Device &amp; Storage Check</summary><div role="status" style="margin-top:10px"><strong id="modeLabel" style="font-size:18px"></strong><div id="modeReason"></div></div><p id="modeGuide" style="margin-top:8px"></p><p id="device" style="margin-top:8px"></p><small>Browser limits · 1,000,000 unique names per list and 512 MiB per selection. Guidance is approximate. History excludes working memory. Available RAM and free disk space cannot be measured reliably here. This check runs locally.</small></details><div id="stats"></div>
 <section><nav id="tabs"></nav><div id="tip"></div>
 <div class="bar"><input id="q" type="search" placeholder="Search usernames" aria-label="Search usernames"><select id="order" aria-label="Sort"><option>Original order</option><option>A–Z</option><option>Z–A</option></select><button id="copy">Copy</button><button id="csv">CSV</button><button id="json">JSON</button></div>
 <div class="bar"><label>Page <input id="jump" type="number" min="1" style="width:100px"></label><small id="page"></small></div><div id="list" style="max-height:420px;overflow:auto"></div><div class="row"><button id="prev">Previous</button><button id="next">Next</button></div></section>
-<footer>Optional files: pending_follow_requests.json and an older set of followers files for comparison. Use one account per comparison. Stars stay in memory until cleared. Refreshing removes imported data.</footer></main>
+<footer>Optional files: pending_follow_requests.json and an older set of followers files for comparison. Use one account per comparison. Stars stay in memory until cleared. Refreshing removes imported data.<p style="margin-top:10px">InstaLens is an independent tool. It is not affiliated with, endorsed by, sponsored by or officially connected to Meta Platforms, Inc., Instagram or Facebook.</p></footer></main>
 <script>
 const sampleFiles={"followers_1.json": [{"string_list_data": [{"value": "cedar.demo"}]}, {"string_list_data": [{"value": "maple.demo"}]}, {"string_list_data": [{"value": "river.demo"}]}], "followers_2.json": [{"string_list_data": [{"value": "RIVER.demo"}]}, {"string_list_data": [{"value": "amber.demo"}]}, {"string_list_data": [{"value": "pine.demo"}]}], "following.json": {"relationships_following": [{"title": "cedar.demo", "string_list_data": [{"href": "https://www.instagram.com/_u/cedar.demo"}]}, {"title": "maple.demo", "string_list_data": [{"href": "https://www.instagram.com/_u/maple.demo"}]}, {"title": "river.demo", "string_list_data": [{"href": "https://www.instagram.com/_u/river.demo"}]}, {"title": "ocean.demo", "string_list_data": [{"href": "https://www.instagram.com/_u/ocean.demo"}]}, {"title": "cloud.demo", "string_list_data": [{"href": "https://www.instagram.com/_u/cloud.demo"}]}, {"title": "fern.demo", "string_list_data": [{"href": "https://www.instagram.com/_u/fern.demo"}]}]}, "pending_follow_requests.json": {"relationships_follow_requests_sent": [{"string_list_data": [{"value": "forest.demo"}]}]}};
 function archiveWorker(){
+// Both backends provide sorted (username, relationship bit mask) cursors.
+function comparisonCore(){
+  const keys=['newFollowers','missingFollowers','newFollowing','removedFollowing','newMutuals','brokenMutuals'];
+  const status=['Not listed','Follows you','Following','Mutual'];
+  function merge(left,right,emit,progress){
+    let a=left(),b=right(),processed=0;
+    while(a||b){
+      if((++processed%100000)===0)progress(processed);
+      const order=!b?-1:!a?1:a[0]<b[0]?-1:a[0]>b[0]?1:0;
+      const before=order<=0?a[1]:0, after=order>=0?b[1]:0;
+      const record=order<=0?a:b;
+      const diff=before^after;
+      if(diff&1)emit(after&1?0:1,record);
+      if(diff&2)emit(after&2?2:3,record);
+      if(diff&&after===3)emit(4,record);
+      if(diff&&before===3)emit(5,record);
+      if(order<=0)a=left();
+      if(order>=0)b=right();
+    }
+  }
+  function lower(size,get,value){
+    let start=0,end=size;
+    while(start<end){
+      const mid=(start+end)>>>1;
+      if(get(mid)<value)start=mid+1;else end=mid;
+    }
+    return start;
+  }
+  function page(total,get,request){
+    const {q='',offset=0}=request;
+    if(!/^[a-z0-9._]{0,30}$/.test(q)||!Number.isSafeInteger(offset)||offset<0)throw Error('Invalid prefix or page.');
+    const first=q?lower(total,get,q):0;
+    const n=(q?lower(total,get,q+'~'):total)-first;
+    const start=Math.min(offset,Math.max(0,Math.floor((n-1)/25)*25));
+    const rows=[];
+    for(let i=start;i<Math.min(n,start+25);i++)rows.push(get(first+i));
+    return {rows,total:n,start};
+  }
+  return {keys,status,merge,lower,page};
+}
+function archiveHistoryStore(core){
+  const {merge,page,lower,status}=core;
+  const decoder={decode:bytes=>String.fromCharCode(...bytes)};
+  const profiles=new Map();
+  let points,active;
+  function otherBytes(){
+    let used=0;
+    for(const map of profiles.values())if(map!==points)for(const p of map.values())used+=p.size;
+    return used;
+  }
+  let cached;
+  function pack(data,time){
+    const a=data.followers.slice().sort(),b=data.following.slice().sort();
+    const n=a.length+b.length;
+    if(a.length>1000000||b.length>1000000)throw Error('Use Disk Mode above one million per list.');
+    let count=0,bytes=0,i=0,j=0,mutuals=0;
+    // Size first so duplicate names do not consume extra history space.
+    function walk(write){
+      i=0;j=0;
+      while(i<a.length||j<b.length){
+        const x=a[i],y=b[j];
+        if(y===undefined||x!==undefined&&x<y){write(x,1);i++}
+        else if(x===undefined||y<x){write(y,2);j++}
+        else{write(x,3);i++;j++}
+      }
+    }
+    walk((name,k)=>{count++;bytes+=name.length;if(k===3)mutuals++});
+    const size=bytes+5*count+4;
+    let used=size+otherBytes();
+    for(const [ts,p] of points)if(ts!==time)used+=p.size;
+    if(used>192*1024**2||(!points.has(time)&&points.size>=90))
+      throw Error('History is full. Delete an older snapshot before adding another. Existing dates are unchanged.');
+    const names=new Uint8Array(bytes),offsets=new Uint32Array(count+1),flags=new Uint8Array(count);
+    let pos=0,row=0;
+    walk((name,k)=>{
+      for(let l=0;l<name.length;l++)names[pos++]=name.charCodeAt(l);
+      flags[row]=k;offsets[++row]=pos;
+    });
+    return build(time,names,offsets,flags,a.length,b.length,mutuals,data.duplicates||0);
+  }
+  function build(time,names,offsets,flags,f,g,mutuals,duplicates){
+    const count=flags.length,size=names.byteLength+offsets.byteLength+count;
+    const get=i=>decoder.decode(names.subarray(offsets[i],offsets[i+1]));
+    function find(key){
+      const at=lower(count,get,key);
+      return at<count&&get(at)===key?flags[at]:0;
+    }
+    function cursor(side){
+      let i=0;
+      return ()=>i<count?[get(i),flags[i],side+i++]:null;
+    }
+    return {size,get,find,cursor,names,flags,offsets,meta:{bytes:size,timestamp:time,followers:{length:f},following:{length:g},mutuals,duplicates}};
+  }
+  // Header followed by one packed block per date. Restore only into an empty profile.
+  function backup(){
+    if(!points.size)throw Error('No history to export.');
+    const blocks=[],dates=[];
+    for(const p of points.values()){
+      dates.push([p.meta.timestamp,p.flags.length,p.names.length,p.meta.duplicates]);
+      blocks.push(p.names,p.flags,p.offsets);
+    }
+    const header=JSON.stringify({format:'InstaLens-110',profile:active,dates});
+    return new Blob([new Uint32Array([header.length]),header,...blocks],{type:'application/octet-stream'});
+  }
+  async function restore(file){
+    const profile=active,target=points;
+    if(target.size)throw Error('Restore into an empty profile. Back up existing history before clearing it.');
+    const invalid=()=>{throw Error('Invalid or incomplete InstaLens backup.')};
+    if(!file||file.size>192*1024**2+16388||file.size<5)invalid();
+    const length=new Uint32Array(await file.slice(0,4).arrayBuffer())[0];
+    if(length>16384)invalid();
+    const h=JSON.parse(await file.slice(4,4+length).text());
+    if(h.format!=='InstaLens-110'||!Array.isArray(h.dates)||!h.dates.length||h.dates.length>90)invalid();
+    if(h.profile!==profile)throw Error('Backup belongs to another profile. Enter the original account label.');
+    let pos=4+length;
+    if(file.size-pos+otherBytes()>192*1024**2)throw Error('Insufficient history space.');
+    const staged=new Map();
+    for(const row of h.dates){
+      if(!Array.isArray(row)||row.length!==4||!row.every(Number.isSafeInteger))invalid();
+      const [time,n,bytes,duplicates]=row;
+      if(time<=0||time>Date.now()||time%86400000||staged.has(time)||n<0||n>2000000||bytes<n||bytes>n*30||duplicates<0)invalid();
+      const end=pos+bytes+5*n+4;
+      if(end>file.size)invalid();
+      const names=new Uint8Array(await file.slice(pos,pos+bytes).arrayBuffer());
+      const flags=new Uint8Array(await file.slice(pos+bytes,pos+bytes+n).arrayBuffer());
+      const offsets=new Uint32Array(await file.slice(pos+bytes+n,end).arrayBuffer());
+      if(offsets[0]!==0||offsets[n]!==bytes)invalid();
+      let last='',f=0,g=0,m=0;
+      for(let i=0;i<n;i++){
+        if(offsets[i+1]<=offsets[i]||offsets[i+1]>bytes||offsets[i+1]-offsets[i]>30||flags[i]<1||flags[i]>3)invalid();
+        const name=decoder.decode(names.subarray(offsets[i],offsets[i+1]));
+        if(name<=last||!/^[a-z0-9._]{1,30}$/.test(name))invalid();
+        last=name;f+=flags[i]&1;g+=flags[i]>>1;m+=flags[i]===3;
+      }
+      if(f>1000000||g>1000000)invalid();
+      staged.set(time,build(time,names,offsets,flags,f,g,m,duplicates));pos=end;
+    }
+    if(pos!==file.size||target!==points||target.size)invalid();
+    for(const [t,p] of staged)points.set(t,p);
+    cached=null;return history();
+  }
+  function history(){return [...points.values()].map(p=>p.meta).sort((a,b)=>a.timestamp-b.timestamp)}
+  return function handle(req,data){
+    const {op,time,from,to,group,name,profile='local'}=req;
+    if(!/^[a-z0-9._]{1,31}$/.test(profile))throw Error('Invalid profile.');
+    if(active!==profile){active=profile;cached=null;points=profiles.get(profile)||new Map();profiles.set(profile,points)}
+    if(op==='backup')return backup();
+    if(op==='restore')return restore(req.file);
+    if(op==='usage')return otherBytes();
+    if(op==='save'){
+      if(!data||!Number.isSafeInteger(time)||time<=0||time>Date.now())throw Error('Load an export and choose a valid date.');
+      const point=pack(data,time);
+      if(!req.allowDuplicate&&profile!=='sample')for(const [ts,p] of points){
+        if(ts!==time&&p.size===point.size&&p.flags.length===point.flags.length&&
+          p.flags.every((v,i)=>v===point.flags[i]&&p.offsets[i]===point.offsets[i])&&p.names.every((v,i)=>v===point.names[i]))
+          throw Error('Identical snapshot already saved on '+new Date(ts).toISOString().slice(0,10));
+      }
+      points.set(time,point);cached=null;return history();
+    }
+    if(op==='remove'){if(time===null)points.clear();else points.delete(time);cached=null;return history()}
+    if(op==='list')return history();
+    const a=points.get(from),b=points.get(to);
+    if(!a||!b||from>=to)throw Error('Choose two different dates.');
+    if(op==='timeline')return history().filter(h=>h.timestamp>=from&&h.timestamp<=to).map(h=>({timestamp:h.timestamp,status:status[points.get(h.timestamp).find(name)]}));
+    if(!cached||cached.from!==from||cached.to!==to){
+      cached=null;
+      const blocks=Array.from({length:6},()=>[]),counts=[0,0,0,0,0,0];
+      merge(a.cursor(0),b.cursor(0x400000),(k,r)=>{
+        const n=counts[k]++;
+        if(!(n%16384))blocks[k].push(new Uint32Array(16384));
+        blocks[k][n>>>14][n%16384]=r[2];
+      },()=>{});
+      cached={from,to,counts,blocks};
+    }
+    if(op==='compare')return cached.counts;
+    if(op!=='page'||!Number.isInteger(group)||group<0||group>=6)throw Error('Invalid category.');
+    return page(cached.counts[group],i=>{
+      const code=cached.blocks[group][i>>>14][i%16384];
+      return (code>=0x400000?b:a).get(code%0x400000);
+    },req);
+  };
+}
+
+const historyRequest=archiveHistoryStore(comparisonCore());
 // Stream array entries. Parse wrapper fields separately so their order does not matter.
 async function readEntries(file,key,accept){
   const reader=file.stream().pipeThrough(new TextDecoderStream()).getReader();
@@ -126,10 +378,15 @@ function query(m){
 function reply(m){
  const rows=query(m),start=50*Math.min(Math.max(0,m.page),Math.max(0,Math.ceil(rows.length/50)-1));
  const counts=Object.fromEntries(Object.entries(lists).map(([k,v])=>[k,v.length]));
- postMessage({id:m.id,counts,info,start,total:rows.length,visible:rows.slice(start,start+50).map(u=>[u,stars.has(u)]),loaded,compared:!!older,pending:data.hasPending,tab:m.tab});
+ postMessage({id:m.id,counts,info,imported:!!m.files,start,total:rows.length,visible:rows.slice(start,start+50).map(u=>[u,stars.has(u)]),loaded,compared:!!older,pending:data.hasPending,tab:m.tab});
 }
 onmessage=async({data:m})=>{
  try{
+   if(m.token){
+     try{postMessage({token:m.token,result:await historyRequest(m.payload,loaded?data:null)})}
+     catch(e){postMessage({token:m.token,problem:e.message})}
+     return;
+   }
    if(m.files){
      const next=await parseFiles(m.files,m.compare);
      if(m.compare){older=next.followers;info='Compared with '+older.length+' earlier followers.'}
@@ -168,31 +425,67 @@ function request(extra={}){
  worker.postMessage({id:extra.format?revision:++revision,tab:active,page,q:$('q').value.trim().toLowerCase().replace(/^@/,''),sort:$('order').selectedIndex,...extra});
 }
 function load(files,compare=false,sample=false){
- if(!files.length||busy)return;
+ if(!files.length||busy||changing)return;
+ pendingSource=compare?source:sample?'sample':labelKey()||'local';
+ pendingCompare=compare;
+ if(compare&&source!=='local'&&source!=='sample'&&labelKey()!==source)return status('Restore the loaded account label or reload the correct full archive.',true);
+ if(compare&&source==='sample'&&!sample)return status('Load a personal archive before comparing older files.',true);
+ saveReady=false;$('savepoint').disabled=true;
+ selectedBytes=[...files].reduce((n,f)=>n+f.size,0);
+ selectionOnly=!compare;overLimit=false;
+ const choice=diagnostics();
+ if(choice.disk&&!(navigator.deviceMemory&&navigator.deviceMemory<=4&&selectedBytes>128*1048576)){
+   $('device').closest('details').open=true;
+   if(!sample&&selectedBytes<=512*1048576&&!confirm('Disk Mode recommended. '+choice.reason+' Continue in Browser Mode anyway?')){
+     rejectSelection();status('Import skipped. Current results unchanged. See Disk-Mode.md for setup.');return;
+   }
+ }
  if([...files].reduce((sum,f)=>sum+f.size,0)>512*1024*1024){
-   status('Large input. Use InstaLens Disk Mode for files over 512 MiB. Current results unchanged.',true);return;
+   rejectSelection();status('Large input. Use InstaLens Disk Mode for files over 512 MiB. Current results unchanged.',true);return;
+ }
+ if(!sample&&navigator.deviceMemory&&navigator.deviceMemory<=4&&selectedBytes>128*1048576){
+   rejectSelection();status('Large import blocked on low-memory devices. Use desktop Disk Mode.',true);return;
  }
  request({files:[...files],sample,compare,tab:compare?'New Unfollowers':'Not Following Back',page:0,q:'',sort:0});
 }
 function unlock(){
  busy=false;$('stats').nextElementSibling.inert=false;$('choose').disabled=$('demo').disabled=false;
 }
-worker.onerror=()=>{unlock();status('Worker unavailable. Reopen in a current browser.',true)};
+worker.onerror=()=>{saveReady=false;$('savepoint').disabled=true;for(const p of pendingOps.values())p.reject(Error('Worker stopped. Reopen the viewer.'));pendingOps.clear();unlock();status('Worker unavailable. Reopen in a current browser.',true)};
 worker.onmessage=async({data:r})=>{
+ if(r.token){
+   const entry=pendingOps.get(r.token);pendingOps.delete(r.token);
+   if(entry)r.problem?entry.reject(Error(r.problem)):entry.resolve(r.result);
+   return;
+ }
  if(r.blob){const a=element('a','');a.href=URL.createObjectURL(r.blob);a.download=r.file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);return}
  if('copy' in r){try{await navigator.clipboard.writeText(r.copy);status('Copied '+r.count+' usernames.')}catch{status('Use CSV or JSON if clipboard access is blocked.',true)}return}
  if(r.id!==revision)return;
- if(r.error){unlock();status(r.error+' Current results unchanged.',true);return}
- if(busy){unlock();$('q').value='';$('order').selectedIndex=0}
- latest=r;active=r.tab;page=r.start/50;
- status(r.info||'Files stay in this tab. No login or internet required.');
+ if(r.error){if(busy)rejectSelection();unlock();status(r.error+' Current results unchanged.',true);return}
+ if(r.imported){
+   selectionOnly=false;
+   if(!pendingCompare){
+     activeBytes=selectedBytes;source=pendingSource;
+     $('loadedProfile').textContent='Active lists · '+(source==='sample'?'Sample data':source==='local'?'Unlabelled archive':'@'+source.slice(1));
+     if(profile!==source){
+       profile=source;archiveHistory=[];$('insights').replaceChildren();
+       archiveHistory=await analyticsCall({op:'list'});
+       otherUsage=await analyticsCall({op:'usage'});
+       drawArchive();
+     }
+   }else selectedBytes=activeBytes;
+   saveReady=source===profile&&source!=='local'&&!pendingCompare;
+   refreshStorage();
+ } if(busy){unlock();$('q').value='';$('order').selectedIndex=0}
+ latest=r;if(diagnostics().disk&&r.imported)$("device").closest("details").open=true;active=r.tab;page=r.start/50;
+ status((r.loaded&&source==='local'?'Viewing only. Enter an account label and reimport to save history. ':'')+(r.info||'Files stay in this tab. No login or internet required.'));
  const c=r.counts;
  $('stats').replaceChildren(...Object.entries({Followers:c.Followers,Following:c.Following,Friends:c.Friends,'Follow ratio':c.Following?(c.Followers/c.Following).toFixed(2)+'×':'—'}).map(([k,v])=>{const a=element('article','');a.append(element('small',k),element('strong',typeof v==='number'?v.toLocaleString('en-US'):v));return a}));
  $('tabs').replaceChildren(...Object.keys(c).map(k=>button(k+' ('+c[k].toLocaleString('en-US')+')',()=>{active=k;page=0;$('q').value='';request()},active===k?'active':'')));
  $('tip').replaceChildren();
  if(active==='New Unfollowers'){
    $('tip').textContent=!r.loaded?'Load your current archive first.':r.compared?'Missing usernames may also be renamed or unavailable. ':'Compare with an older export from the same account. ';
-   if(r.loaded)$('tip').append(button('Choose older followers',()=>{const input=document.createElement('input');input.type='file';input.accept='.json';input.multiple=true;input.onchange=()=>load(input.files,true);input.click()}));
+   if(r.loaded&&source==='sample')$('tip').textContent='Import your current personal archive before comparing older exports.';else if(r.loaded)$('tip').append(button('Choose older followers',()=>{const input=document.createElement('input');input.type='file';input.accept='.json';input.multiple=true;input.onchange=()=>load(input.files,true);input.click()}));
  }
  if(active==='Pending'&&!r.pending)$('tip').textContent='Include pending_follow_requests.json with the other files to see sent requests.';
  if(!r.star)$('list').scrollTop=0;
@@ -217,6 +510,271 @@ $('prev').onclick=()=>{page--;request()};$('next').onclick=()=>{page++;request()
 $('jump').onchange=e=>{page=Math.max(0,Math.floor(Number(e.target.value)||1)-1);request()};
 for(const format of ['csv','json','copy'])$(format).onclick=()=>request({format});
 $('demo').onclick=()=>load(Object.entries(sampleFiles).map(([name,obj])=>new File([JSON.stringify(obj)],name)),false,true);
+function series(items,period){
+  const bins=new Map();
+  for(const item of items){
+    const d=new Date(item.timestamp);
+    if(period==='week') d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
+    const key=period==='scan'?item.timestamp:d.toISOString().slice(0,period==='month'?7:10);
+    bins.set(key,item);
+  }
+  return [...bins.values()];
+}
+function showLarge(host,history,api,remove){
+  const archive=true;
+  let generation=0,lookupId=0,rowsId=0,searchTimer;
+  const disk=!remove;
+  function error(e){
+    const el=host.querySelector('[data-problem]')||host;
+    el.textContent=e.message||'Analytics unavailable.';
+  }
+  const groups={newFollowers:'New followers',missingFollowers:'Lost followers',newFollowing:'New following',removedFollowing:'Removed following',newMutuals:'New mutuals',brokenMutuals:'Broken mutuals'};
+  const fmt=t=>new Date(t).toISOString().slice(0,archive?10:19).replace('T',' ');
+  const num=x=>x.toLocaleString('en-US');
+  const delta=x=>(x>0?'+':'')+num(x);
+  let from=0,to=history.length-1,period='scan',group='newFollowers',page=0,selected='',query='';
+  const $=selector=>host.querySelector(selector);
+  const setHtml=(target,markup)=>{target.innerHTML=markup};
+  const subtitle=disk?'Disk Mode · Read only · Username matching':'Archive dates · Username matching · This tab only';
+  const options=(start,end,value)=>history.map((h,i)=>i>=start&&i<=end?'<option value="'+i+'" '+(value===i?'selected':'')+'>'+fmt(h.timestamp)+'</option>':'').join('');
+  async function draw(){
+    const active=++generation;
+    ++lookupId;++rowsId;clearTimeout(searchTimer);
+    const pending=document.createElement('p');
+    pending.setAttribute('role','status');pending.dataset.progress='';
+    pending.textContent='Comparing snapshots locally…';
+    host.replaceChildren(pending);
+    const ready=history.length>=2;
+    const range=history.slice(from,to+1);
+    const first=range[0],last=range.at(-1);
+    const request=payload=>api({...payload,from:first?.timestamp,to:last?.timestamp});
+    const counts=ready?await request({op:'compare'}):[];
+    if(active!==generation)return;
+    const d=ready?{netGrowth:last.followers.length-first.followers.length,...Object.fromEntries(Object.keys(groups).map((k,i)=>[k,{length:counts[i]}]))}:null;
+    const rate=ready&&last.following.length?100*last.mutuals/last.following.length:null;
+    const metric=(name,n,desc)=>'<div class="box metric"><small>'+name+'</small><b>'+n+'</b><small>'+desc+'</small></div>';
+    setHtml(host,`
+      <div role="status" data-problem></div><div class="flex"><div><div class="eyebrow">Audience analytics</div><h2>Connection trends</h2><small>${subtitle}</small></div>
+      ${ready?`<div class="tools"><label>From<select data-from>${options(0,to-1,from)}</select></label><label>To<select data-to>${options(from+1,history.length-1,to)}</select></label><button data-all>All dates</button></div>`:''}</div>
+      ${ready?`<div class="grid">
+      ${metric('Followers',num(last.followers.length),'Started at '+num(first.followers.length))}
+      ${metric('Net growth',delta(d.netGrowth),num(d.newFollowers.length)+' gained · '+num(d.missingFollowers.length)+' lost')}
+      ${metric('Following',num(last.following.length),delta(last.following.length-first.following.length)+' over period')}
+      ${metric('Follow-back rate',rate===null?'—':rate.toFixed(1)+'%',num(last.mutuals)+' mutual connections')}
+      </div>
+      <div class="split"><div class="box"><div class="flex"><h3>Follower growth</h3><select aria-label="Chart interval" data-period><option value="scan">Every snapshot</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option></select></div>
+      <div data-chart></div></div>
+      <div class="box"><h3>What changed</h3><div class="groups">${Object.entries(groups).map(([key,title])=>'<button data-group="'+key+'">'+title+'<span class="chip '+(/missing|removed|broken/.test(key)?'loss':'')+'">'+num(d[key].length)+'</span></button>').join('')}</div></div></div>
+      <div class="split"><div class="box"><div class="flex"><h3 data-title></h3><input type="search" data-search aria-label="Username prefix" placeholder="Username prefix"></div><div class="scroll" data-rows></div><div class="flex"><button data-prev>Previous</button><small data-page></small><button data-next>Next</button></div></div>
+      <div class="box"><h3>Relationship timeline</h3><form class="tools" style="margin-top:10px"><input aria-label="Find account" placeholder="Exact username" maxlength="31" style="flex:1 1 110px" required><button>Find</button></form><div data-detail></div></div></div>`
+      :'<div class="box history"><h3>'+history.length+' of 2 snapshots</h3><p class="empty">'+(archive?'Load followers and following from one account. Save two different export dates to compare them.':'Complete two scans on different occasions to see growth. Cached and incomplete lists are not new snapshots.')+'</p></div>'}
+      <div class="box history"><div class="flex"><h3>Snapshot history · ${history.length}</h3>${history.length&&!disk?'<button data-clear>Clear history</button>':''}</div><div class="scroll" data-history></div><small>${disk?'Completed databases · File identity checked. Account ownership and export completeness remain unverified.':'Up to 90 snapshots within 192 MiB of packed history. Delete dates to free space.'}</small></div>
+      <p class="public-note">Changes compare the selected endpoints. A missing account may have been renamed, deactivated or omitted. Dates show observations, not the time someone unfollowed. Follow-back rate is mutuals divided by following.</p>`);
+    const list=$('[data-history]');
+    for(let i=history.length-1;i>=0;i--){
+      const h=history[i],line=document.createElement('div');
+      line.className='line';
+      line.innerHTML='<b>'+fmt(h.timestamp)+'</b><small>'+num(h.followers.length)+' followers · '+num(h.following.length)+' following</small><button>Delete</button>';
+      if(disk)line.querySelector('button').remove();else line.querySelector('button').onclick=()=>{if(confirm('Delete the snapshot from '+fmt(h.timestamp)+'?'))remove(h.timestamp)};
+      list.append(line);
+    }
+    if(history.length&&!disk)$('[data-clear]').onclick=()=>{if(confirm('Delete these snapshots? Current lists will stay available.'))remove(null)};
+    if(!ready)return;
+    const change=()=>{page=0;query='';selected='';draw().catch(error)};
+    $('[data-from]').onchange=e=>{from=Number(e.target.value);change()};
+    $('[data-to]').onchange=e=>{to=Number(e.target.value);change()};
+    $('[data-all]').onclick=()=>{from=0;to=history.length-1;change()};
+    function plot(){
+      const pts=series(range,period),values=pts.map(h=>h.followers.length);
+      const lo=Math.min(...values),hi=Math.max(...values),step=Math.max(1,Math.ceil((hi-lo)/4));
+      const base=Math.max(0,Math.floor((hi+lo)/2)-2*step);
+      const width=$('[data-chart]').clientWidth<420?300:560;
+      const coords=pts.map((h,i)=>[pts.length===1?width/2:48+(width-65)*(h.timestamp-pts[0].timestamp)/(pts.at(-1).timestamp-pts[0].timestamp),193-42*(values[i]-base)/step]);
+      const line=coords.map(c=>c.join(',')).join(' ');
+      const label=h=>fmt(h.timestamp).slice(0,10);
+      setHtml($('[data-chart]'),`<svg class="chart" viewBox="0 0 ${width} 224" role="img" aria-label="Followers from ${values[0]} to ${values.at(-1)} across ${pts.length} observations"><defs><linearGradient id="iaFade" x2="0" y2="1"><stop stop-color="#8966ed" stop-opacity=".29"/><stop offset="1" stop-color="#8966ed" stop-opacity=".025"/></linearGradient></defs>
+      ${[0,1,2,3,4].map(i=>'<path d="M48 '+(193-i*42)+'H'+(width-12)+'" stroke="#e6e7f1" stroke-dasharray="4 4"/><text x="0" y="'+(197-i*42)+'" font-size="11" fill="#55617a">'+num(base+i*step)+'</text>').join('')}
+      <polygon points="48,193 ${line} ${width-17},193" fill="url(#iaFade)"/><polyline fill="none" stroke="#7045d4" stroke-linejoin="round" stroke-width="3" points="${line}"/>
+      ${coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(pts.length>35?2:4)+'" stroke="#734dd4" fill="white" stroke-width="2"><title>'+fmt(pts[i].timestamp)+' · '+values[i]+' followers</title></circle>').join('')}
+      <text x="46" y="216" fill="#58657c" font-size="11">${label(pts[0])}</text><text x="${width-12}" y="216" fill="#58657c" font-size="11" text-anchor="end">${pts.length>1?label(pts.at(-1)):''}</text></svg>
+      <div class="flex"><small>${pts.length} points · Last observation per interval</small><span class="chip">Peak ${num(hi)}</span></div>`);
+    }
+    $('[data-period]').value=period;
+    $('[data-period]').onchange=e=>{period=e.target.value;plot()};plot();
+    async function detail(name){
+      const seq=++lookupId;
+      const target=$('[data-detail]');
+      target.textContent='Checking timeline…';
+      const points=/^[a-z0-9._]{1,30}$/.test(name)?await request({op:'timeline',name}):[];
+      if(active!==generation||seq!==lookupId)return;
+      if(!points.some(p=>p.status!=='Not listed')){target.textContent='No match in these dates.';return}
+      const tag=document.createElement('b');tag.className='line';tag.textContent='@'+name;
+      const changes=document.createElement('div');changes.className='scroll';target.replaceChildren(tag,changes);
+      for(const point of points.reverse()){
+        const row=document.createElement('div');row.className='line';
+        const text=document.createElement('small');text.textContent=fmt(point.timestamp);
+        row.append(text,point.status);changes.append(row);
+      }
+    }
+    $('form').onsubmit=e=>{e.preventDefault();detail($('form input').value.trim().toLowerCase().replace(/^@/,'')).catch(error)};
+    async function rows(){
+      const seq=++rowsId;++lookupId;
+      clearTimeout(searchTimer);
+      for(const b of host.querySelectorAll('[data-group]'))b.setAttribute('aria-pressed',String(b.dataset.group===group));
+      const container=$('[data-rows]');
+      $('[data-prev]').disabled=$('[data-next]').disabled=true;
+      container.textContent='Loading…';
+      $('[data-detail]').textContent='Find an account to see its history.';
+      $('[data-page]').textContent='';
+      $('[data-title]').textContent=groups[group];
+      if(!/^[a-z0-9._]{0,30}$/.test(query)){container.textContent='Use a valid username prefix.';return}
+      const result=await request({op:'page',group:Object.keys(groups).indexOf(group),offset:page*25,q:query});
+      if(active!==generation||seq!==rowsId)return;
+      const {rows:visible,total,start}=result;
+      page=Math.floor(start/25);
+      $('[data-title]').textContent=groups[group]+' · '+num(total);
+      container.replaceChildren();container.scrollTop=0;
+      if(!visible.length)container.textContent=query?'No matches.':'No changes in this category.';
+      for(const name of visible){
+        const row=document.createElement('div');row.className='line';
+        const btn=document.createElement('button');btn.className='name';btn.textContent='@'+name;
+        btn.onclick=()=>{detail(name).catch(error);if(host.clientWidth<700)$('[data-detail]').scrollIntoView({block:'nearest'})};
+        row.append(btn,'›');container.append(row);
+      }
+      $('[data-prev]').disabled=page===0;$('[data-next]').disabled=start+25>=total;
+      $('[data-page]').textContent=total?'Page '+num(page+1)+' of '+num(Math.ceil(total/25)):'0 results';
+      if(visible.length)await detail(visible[0]);
+    }
+    const show=()=>rows().catch(error);
+    for(const b of host.querySelectorAll('[data-group]'))b.onclick=()=>{group=b.dataset.group;query='';$('[data-search]').value='';page=0;show()};
+    $('[data-search]').oninput=e=>{query=e.target.value.trim().toLowerCase().replace(/^@/,'');page=0;++rowsId;clearTimeout(searchTimer);searchTimer=setTimeout(show,150)};
+    $('[data-prev]').onclick=()=>{page--;show()};$('[data-next]').onclick=()=>{page++;show()};show();
+  }
+  draw().catch(error);
+}
+// Conservative guidance, separate from the importer's fixed limits.
+function modeGuide(ram,bytes,rows,history){
+  const unit=1048576;
+  const known=Number.isFinite(ram)&&ram>0;
+  const [files,names]=!known?[32,100000]:ram<=2?[16,50000]:ram<=4?[32,100000]:ram<8?[64,250000]:[128,500000];
+  const reasons=[];
+  if(bytes>512*unit)reasons.push('Selection exceeds the 512 MiB browser limit.');
+  else if(bytes>files*unit)reasons.push('Selected files exceed '+files+' MiB.');
+  if(rows>1000000)reasons.push('Browser limit exceeded (1,000,000 names per list).');
+  else if(rows>names)reasons.push('A list exceeds '+names.toLocaleString('en-US')+' names.');
+  if(history>128*unit)reasons.push('Packed history exceeds 128 MiB.');
+  const disk=reasons.length>0;
+  const reason=disk?reasons.join(' '):bytes||rows?'Within the suggested range.':'Select JSON files to check their combined size.';
+  return {disk,reason,guide:(known?'Suggested browser range':'RAM unknown · Conservative range')+' · Up to '+names.toLocaleString('en-US')+' names per list and '+files+' MiB combined. Use Disk Mode above either threshold.'};
+}
+let archiveHistory=[],serial=0,changing=false,selectedBytes=0;
+const pendingOps=new Map();
+function analyticsCall(payload){
+  return new Promise((resolve,reject)=>{
+    const token=++serial;
+    pendingOps.set(token,{resolve,reject});
+    worker.postMessage({token,payload:{profile,...payload}});
+  });
+}
+let selectionOnly=false,overLimit=false;
+function diagnostics(){
+  const mib=n=>(n/1048576).toFixed(1)+' MiB';
+  const ram=navigator.deviceMemory;
+  const used=otherUsage+archiveHistory.reduce((sum,p)=>sum+p.bytes,0);
+  const rows=overLimit?1000001:selectionOnly?0:Math.max(latest?.counts.Followers||0,latest?.counts.Following||0);
+  const result=modeGuide(ram,selectedBytes,rows,used);
+  const label=$('modeLabel');
+  label.textContent=selectionOnly&&!result.disk?'Checking compatibility…':(result.disk?'Disk Mode':'Browser Mode')+' recommended';
+  label.style.color=selectionOnly&&!result.disk?'#475573':result.disk?'#93440a':'#086044';
+  $('modeReason').textContent=selectionOnly&&!result.disk?'File size fits. The recommendation will update once names are counted.':result.reason;
+  $('modeGuide').textContent=result.guide;
+  $('device').textContent='RAM estimate · '+(ram?'~'+ram+' GiB (rounded or capped)':'not reported')+' · Selected files '+mib(selectedBytes)+' · Packed history '+mib(used)+' / 192 MiB';
+  return result;
+}
+let profile='local',otherUsage=0,saveReady=false,activeBytes=0,source='',pendingSource='',pendingCompare=false;
+function labelKey(){
+ const name=$('account').value.trim().toLowerCase().replace(/^@/,'');
+ if(!/^[a-z0-9._]{1,30}$/.test(name))return '';
+ return 'u'+name;
+}
+function refreshStorage(){
+ const used=archiveHistory.reduce((n,p)=>n+p.bytes,0);
+ const fmt=n=>n<1048576?n.toLocaleString('en-US')+' B':(n/1048576).toFixed(2)+' MiB';
+ $('profileTitle').textContent=profile==='sample'?'Sample history':profile==='local'?'No account selected':'History · @'+profile.slice(1);
+ $('usage').textContent=archiveHistory.length+' / 90 dates · '+fmt(used)+' in this profile · '+fmt(otherUsage)+' in others · 192 MiB shared';
+ $('meter').value=(used+otherUsage)/1048576;
+ $('sizes').replaceChildren(...archiveHistory.map(p=>element('div',new Date(p.timestamp).toISOString().slice(0,10)+' · '+fmt(p.bytes)+(p.duplicates?' · '+p.duplicates+' duplicates removed':''))));
+ $('backup').disabled=!archiveHistory.length;
+ $('restore').disabled=profile==='local'||!!archiveHistory.length;
+ $('savepoint').disabled=!saveReady||source!==profile;
+ $('confidence').textContent=profile==='sample'?'Demo only · Sample snapshots are separate from personal exports.':
+   archiveHistory.length<2?'Comparison pending · Save two complete exports for one account.':
+   archiveHistory.some(p=>!p.followers.length||!p.following.length)?'Review needed · An empty list may indicate missing data.':
+   'Structure checked · '+(archiveHistory.some(p=>p.duplicates)?'Duplicates removed. ':'')+'Username matching only. Ownership and missing final parts cannot be verified.';
+}
+function rejectSelection(){
+ selectionOnly=false;overLimit=false;selectedBytes=activeBytes;saveReady=false;
+ $('savepoint').disabled=true;diagnostics();
+}
+async function openProfile(key){
+ if(!key||busy||changing)return;
+ if(key!=='sample'&&key!=='local')$('account').value=key.slice(1);
+ if(key!==profile){profile=key;archiveHistory=[];$('insights').replaceChildren();saveReady=false}
+ await changeHistory({op:'list'});
+}
+$('switchProfile').onclick=()=>{
+ const key=labelKey();
+ if(!key)return status('Enter an account label first.',true);
+ openProfile(key);
+};
+$('sampleProfile').onclick=()=>openProfile('sample');
+$('backup').onclick=async()=>{
+ if(changing||busy||!archiveHistory.length)return;
+ const key=profile;
+ try{
+  const blob=await analyticsCall({op:'backup'});
+  const link=element('a','');link.href=URL.createObjectURL(blob);link.download='InstaLens-'+key+'.ilens';link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+ }catch(e){status(e.message,true)}
+};
+$('restore').onclick=()=>{if(!busy&&!changing)$('backupFile').click()};
+$('backupFile').onchange=e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(file&&navigator.deviceMemory&&navigator.deviceMemory<=4&&file.size>128*1048576)return status('Restore large backups on a desktop with more memory.',true);
+ if(file&&!archiveHistory.length&&profile!=='local')changeHistory({op:'restore',file});
+};
+refreshStorage();
+function drawArchive(){
+  const container=document.createElement('div');
+  $('insights').replaceChildren(container);
+  showLarge(container,archiveHistory,analyticsCall,time=>changeHistory({op:'remove',time}));
+}
+async function changeHistory(payload){
+  if(busy||changing)return;
+  changing=true;$('savepoint').disabled=true;$('insights').inert=true;
+  status('Preparing history locally…');
+  try{
+    try{archiveHistory=await analyticsCall(payload)}
+    catch(e){
+      if(payload.op!=='save'||!e.message.startsWith('Identical snapshot')||!confirm(e.message+'. Save the unchanged lists on another date?'))throw e;
+      archiveHistory=await analyticsCall({...payload,allowDuplicate:true});
+    }
+    otherUsage=await analyticsCall({op:'usage'});
+    $('historyPanel').open=true;drawArchive();diagnostics();
+    status(payload.op==='save'?'Snapshot saved in this tab. Load the next full export from the same account.':'Snapshot history updated.');
+  }catch(e){status(e.message,true)}
+  finally{changing=false;refreshStorage();$('insights').inert=false}
+}
+$('savepoint').onclick=()=>{
+  if(!saveReady||source!==profile||profile!=='sample'&&labelKey()!==profile)return status('Select the correct account and reload a full export before saving.',true);
+  const time=$('asof').valueAsNumber;
+  if(!latest?.loaded||busy||changing||!Number.isSafeInteger(time)||time<=0||time>Date.now())return status('Load a full archive and choose a past or current export date.',true);
+  if(archiveHistory.some(x=>x.timestamp===time)&&!confirm('Replace the snapshot on this date?'))return;
+  changeHistory({op:'save',time});
+};
+$('historyPanel').ontoggle=()=>{if($('historyPanel').open&&!$('insights').firstChild)drawArchive()};
+diagnostics();
+
 request();
 const panel=document.createElement('section');
 panel.innerHTML='<h2>Performance test · Synthetic accounts</h2><p id="progress">Preparing the offline test…</p><div id="results"></div><button id="run">Run again</button>';
@@ -253,6 +811,28 @@ async function run(){
    const ms=performance.now()-q;
    if(latest.total!==1)throw Error('Search mismatch');
    $('q').value='';request();await wait();
+   if(n===1000000){
+     $('progress').textContent='Testing two snapshots of 1,000,000 followers and 1,000,000 following each…';
+     if(!$('modeLabel').textContent.startsWith('Disk Mode'))throw Error('Missing Disk Mode recommendation');
+     const from=Date.UTC(2025,0,1),to=Date.UTC(2025,1,1);
+     const check=async(op,extra={})=>analyticsCall({op,from,to,...extra});
+     const begin=performance.now();
+     await check('save',{time:from});
+     load([synthetic(n,n/10,'followers_1.json'),synthetic(n,n*0.6,'following.json')],false,true);
+     await wait();
+     const points=await check('save',{time:to});
+     const counts=await check('compare');
+     if(counts.length!==6||counts.some(c=>c!==100000))throw Error('Analytics totals '+counts);
+     for(let group=0;group<6;group++){
+       const first=await check('page',{group,offset:0}),last=await check('page',{group,offset:99975});
+       if(first.total!==100000||last.rows.length!==25||last.rows[0]<=first.rows[24])throw Error('Analytics pagination');
+     }
+     const prefix=await check('page',{group:0,q:'demo_1000000'});
+     const states=await check('timeline',{name:'demo_500000'});
+     if(prefix.total!==1||states.map(x=>x.status).join(',')!=='Mutual,Follows you')throw Error('Analytics search or timeline');
+     $('results').append(element('p','PASS · Two 1M × 1M snapshots · 100,000 changes in each of six groups · first and final pages, prefix and timeline · '+(points.reduce((sum,p)=>sum+p.bytes,0)/1048576).toFixed(1)+' MiB packed · '+((performance.now()-begin)/1000).toFixed(2)+' s including second import'));
+     await check('remove',{time:null});
+   }
    $('results').append(element('p','✓ '+n.toLocaleString('en-US')+' per list · Import + compare '+(init/1000).toFixed(2)+' s · Last page '+Math.round(pageMs)+' ms · Search '+Math.round(ms)+' ms · 50 rows'));
  }
  $('progress').textContent='Passed · Two JSON files per run, 50% mutual. Search timing excludes typing delay.';

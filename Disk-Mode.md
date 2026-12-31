@@ -30,3 +30,22 @@ Each list accepts up to **50,000,000 input rows**, including duplicates across a
 ## Independence
 
 InstaLens is an independent tool. It is not affiliated with, endorsed by, sponsored by or officially connected to Meta Platforms, Inc., Instagram or Facebook.
+
+## Compare dated archives
+
+Build one database per complete export from the same account, using different output filenames. Each date must reference a distinct physical file. Repeated paths and hard links are rejected. Keep these files unchanged while comparing. Save this example as history.json beside the databases, adjusting dates and filenames.
+
+```json
+[
+  {"date":"2026-01-01","file":"january.sqlite"},
+  {"date":"2026-02-01","file":"february.sqlite"}
+]
+```
+
+```sh
+node disk-analytics.cjs history.json
+```
+
+Open the printed private loopback address. The first comparison starts automatically. Select two dates, filter changes by username prefix or select a name for its timeline. Each new date pair replaces the previous temporary index. Allow time for a full scan of both sorted databases. The viewer uses a worker and sends only summaries and pages to the browser.
+
+The viewer writes unencrypted temporary username files in the system temporary folder. Allow up to 9 GB extra for one maximum-size pair, plus a reserve of 5% of the volume or 2 GiB, whichever is greater, and 256 MiB of headroom. Space is checked before comparison and every 100,000 accounts. Press Ctrl+C to stop and clear the index. A forced kill or power failure may leave temporary files behind. Keep the local URL private.

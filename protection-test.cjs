@@ -19,7 +19,7 @@ function panel(c){
  now+=120000;assert.match(panel(app())[0],/Cached.*2m ago/);
  console.log('PASS zero-count lists skipped, freshness on reload');
  for(const [header,delay] of [['120',120],[new Date(now+300000).toUTCString(),180],['bad',900],[null,900]]){
-   c=app();let before=calls;
+   store={};c=app();let before=calls;
    c.fetch=async()=>{calls++;return {status:429,ok:false,headers:{get:()=>header}}};
    await c.startScan();assert.equal(c.remaining(),delay);assert.equal(app(77).remaining(),0);
    assert.deepEqual(panel(c).slice(1),[true,true]);assert.match(panel(c)[0],/Offline Archive/);

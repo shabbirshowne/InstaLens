@@ -8,12 +8,11 @@ const confirm=()=>false,prompt=()=>null,fetch=async()=>({status:429,ok:false,hea
 const sample=i=>({id:String(i),username:'sample_'+String(i).padStart(3,'0'),fullName:'Demo account '+i,isPrivate:i%3===0,isVerified:i%7===0});
 localStorage.instalens_v2_1_cache=JSON.stringify({timestamp:Date.now()-7200000,userId:'1',countsVerified:true,following:Array.from({length:120},(_,i)=>sample(i+1)),followers:Array.from({length:90},(_,i)=>sample(i+61))});
 function preview(){
-
 (() => {
   'use strict';
 
   const APP_NAME = 'InstaLens';
-  const APP_VERSION = 'v1.0.9 · OFFLINE DEMO';
+  const APP_VERSION = 'v1.1.0 · OFFLINE DEMO';
   const APP_SUBTITLE = 'Sample data only · Scan Now simulates HTTP 429';
   const AUTHOR_NAME = 'Shabbir Showne';
   const AUTHOR_URL = 'https://shabbirshowne.com';
@@ -163,14 +162,24 @@ function preview(){
     if (Number.isSafeInteger(savedUntil)) deadline = Math.max(deadline, savedUntil);
     return Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
   }
+  const waitKey=scope+'waitInfo';
+  let waitInfo=loadJson(waitKey,null);
   function rateLimit(response) {
-    const raw = response.headers?.get?.('Retry-After')?.trim();
-    const now = Date.now();
-    const until = raw && (/^[0-9]+$/.test(raw) ? now + Number(raw)*1000 : Date.parse(raw));
-    deadline = Math.max(deadline, Number.isSafeInteger(until) && until > now && until <= 8640000000000000 ? until : now + 900000);
-    saveJson(cooldownKey, deadline);
-    state.incomplete = true;
-    integrity = 'Unverified';
+    const raw=response.headers?.get?.('Retry-After')?.trim();
+    const now=Date.now();
+    const until=raw&&(/^\d+$/.test(raw)?now+Number(raw)*1000:
+      /^[A-Za-z]{3}, .* GMT$/.test(raw)?Date.parse(raw):NaN);
+    const server=Number.isSafeInteger(until)&&until>now&&until<=8640000000000000;
+    const recent=waitInfo&&Number.isSafeInteger(waitInfo.until)&&now<waitInfo.until+86400000;
+    const strikes=recent&&Number.isInteger(waitInfo.strikes)?Math.min(4,Math.max(1,waitInfo.strikes+1)):1;
+    const adaptive=now+900000*2**(strikes-1);
+    const estimate=!server||(strikes>1&&adaptive>until);
+    deadline=Math.max(deadline,estimate?adaptive:until);
+    waitInfo={strikes,until:deadline,source:estimate?(server?'Extended local wait':'Estimated wait'):'Server Retry-After'};
+    saveJson(waitKey,waitInfo);
+    saveJson(cooldownKey,deadline);
+    state.incomplete=true;
+    integrity='Unverified';
   }
   function checkSession() {
     if (sessionEnded || getUserIdFromCookie() !== owner) {
@@ -207,22 +216,279 @@ function preview(){
     const time = lastComplete ? (age < 1 ? 'just now' : age < 60 ? age+'m ago' : Math.floor(age/60)+'h '+age%60+'m ago') : 'unknown';
     const clock = [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(x=>String(x).padStart(2,'0')).join(':');
     el.dataset.tone = seconds || sessionEnded || state.incomplete ? 'warning' : integrity === 'Complete' ? 'ok' : 'cached';
-    const message = (state.scanning ? 'Checking' : integrity) + ' · Last complete scan: ' + time +
-      (seconds ? ' · Rate limit (429) · Local wait '+clock+' · No automatic retry' : '') +
+    const summary=state.liveCounts?.preview?' · Live preview only':lastComplete&&state.incomplete?' · Previous results only':integrity==='Cached'?' · Previously verified counts':'';
+    const message = (state.scanning ? 'Checking' : integrity)+summary + ' · Last complete scan: ' + time +
+      (seconds ? ' · Rate limit (429) · '+(waitInfo?.until===deadline?waitInfo.source:'Local wait')+' '+clock+' · No automatic retry' : '') +
       (sessionEnded ? ' · Session unavailable. Reopen after signing in.' : '') +
       (seconds || sessionEnded || state.incomplete ? ' · Use Offline Archive for local review.' : '');
     if (el.textContent !== message) el.textContent = message;
     const start = root.querySelector('[data-action="start-scan"]');
     if (start) start.disabled = !!(seconds || sessionEnded || state.unfollowing);
     const batch = root.querySelector('[data-action="batch-unfollow"]');
-    if (batch && (seconds || sessionEnded || state.incomplete)) batch.disabled = true;
+    if (batch && (seconds || sessionEnded || state.incomplete || state.liveCounts?.disputed)) batch.disabled = true;
+  }
+
+// Pure comparison for complete live snapshots. Never persist or transmit data.
+function index(snapshot) {
+  const ids = list => {
+    const result = new Set();
+    for (const user of list) {
+      if (typeof user.id !== 'string' || !(snapshot.archive?/^@[a-z0-9._]{1,30}$/:/^[0-9]+$/).test(user.id) || result.has(user.id))
+        throw Error('Expected unique, stable account IDs');
+      result.add(user.id);
+    }
+    return result;
+  };
+  const followers = ids(snapshot.followers), following = ids(snapshot.following);
+  const mutuals = new Set();
+  for (const id of followers) if (following.has(id)) mutuals.add(id);
+  return {followers, following, mutuals};
+}
+function compareSnapshots(before, after) {
+  if (!!before.archive!==!!after.archive || !before.userId || before.userId !== after.userId ||
+      before.countsVerified !== true || after.countsVerified !== true ||
+      !Number.isSafeInteger(before.timestamp) || !Number.isSafeInteger(after.timestamp) ||
+      before.timestamp >= after.timestamp) throw Error('Use two ordered, verified snapshots of the same account');
+  const a=index(before), b=index(after);
+  const difference=(x,y)=>Array.from(x).filter(id=>!y.has(id));
+  return {
+    newFollowers:difference(b.followers,a.followers),
+    missingFollowers:difference(a.followers,b.followers),
+    newFollowing:difference(b.following,a.following),
+    removedFollowing:difference(a.following,b.following),
+    newMutuals:difference(b.mutuals,a.mutuals),
+    brokenMutuals:difference(a.mutuals,b.mutuals),
+    netGrowth:b.followers.size-a.followers.size,
+    followBackPercent:b.following.size ? 100*b.mutuals.size/b.following.size : null
+  };
+}
+
+
+// Archive exports contain usernames, while live results contain stable IDs.
+function snapshot(userId,timestamp,followers,following,archive=false){
+  const pack=list=>list.map(row=>{
+    const username=archive?row:row.username;
+    if(typeof username!=='string'||!/^[a-z0-9._]{1,30}$/i.test(username))throw Error('Invalid snapshot name');
+    return {id:archive?'@'+username.toLowerCase():row.id,username};
+  });
+  const item={userId,timestamp,countsVerified:true,archive,followers:pack(followers),following:pack(following)};
+  validate(item,userId,archive);
+  return item;
+}
+function validate(item,owner,archive=false){
+  if(!owner||item.userId!==owner||item.countsVerified!==true||item.archive!==archive||
+    !Number.isSafeInteger(item.timestamp)||item.timestamp<=0||item.timestamp>8640000000000000)throw Error('Invalid snapshot');
+  for(const rows of [item.following,item.followers]){
+    if(!Array.isArray(rows)||rows.length>10000)throw Error('Snapshot exceeds 10,000 per list');
+    for(const u of rows){
+      if(typeof u.username!=='string'||!/^[a-z0-9._]{1,30}$/i.test(u.username)||
+        (archive&&u.id!=='@'+u.username.toLowerCase()))throw Error('Invalid snapshot row');
+    }
+  }
+  index(item);
+  return true;
+}
+// Keep old object snapshots readable. Compact lists use separators excluded by validate().
+function compactHistory(item){
+  if(item.archive)return item;
+  const encode=list=>list.map(u=>u.id+':'+u.username).join(',');
+  return {...item,packed:1,followers:encode(item.followers),following:encode(item.following)};
+}
+function expandHistory(item){
+  if(item.packed!==1)return item;
+  const decode=s=>s?s.split(',').map(pair=>{
+    const parts=pair.split(':');
+    if(parts.length!==2)throw Error('Invalid packed history');
+    return {id:parts[0],username:parts[1]};
+  }):[];
+  const {packed,...rest}=item;
+  return {...rest,followers:decode(item.followers),following:decode(item.following)};
+}
+function retain(history,item,maxChars=2250000){
+  validate(item,item.userId,item.archive);
+  if(history.some(x=>x.userId!==item.userId||x.archive!==item.archive))throw Error('Account mismatch');
+  const entries=[...history.filter(h=>h.timestamp!==item.timestamp),item].sort((x,y)=>x.timestamp-y.timestamp).slice(-90);
+  let size=2;
+  for(let i=entries.length-1;i>=0;i--){
+    size+=JSON.stringify(compactHistory(entries[i])).length+1;
+    if(size>maxChars){entries.splice(0,i+1);break}
+  }
+  if(!entries.includes(item))throw Error('Snapshot exceeds the available history window');
+  return entries;
+}
+function series(items,period){
+  const bins=new Map();
+  for(const item of items){
+    const d=new Date(item.timestamp);
+    if(period==='week') d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
+    const key=period==='scan'?item.timestamp:d.toISOString().slice(0,period==='month'?7:10);
+    bins.set(key,item);
+  }
+  return [...bins.values()];
+}
+function timeline(items,id){
+  return items.map(h=>{
+    const fan=h.followers.find(u=>u.id===id),out=h.following.find(u=>u.id===id);
+    return {timestamp:h.timestamp,name:(fan||out)?.username,status:fan&&out?'Mutual':fan?'Follows you':out?'Following':'Not listed'};
+  });
+}
+
+function showInsights(host,history,onChange,archive=false){
+  const groups={newFollowers:'New followers',missingFollowers:'Lost followers',newFollowing:'New following',removedFollowing:'Removed following',newMutuals:'New mutuals',brokenMutuals:'Broken mutuals'};
+  const fmt=t=>new Date(t).toISOString().slice(0,archive?10:19).replace('T',' ');
+  const num=x=>x.toLocaleString('en-US');
+  const delta=x=>(x>0?'+':'')+num(x);
+  let from=0,to=history.length-1,period='scan',group='newFollowers',page=0,selected='',query='';
+  const $=selector=>host.querySelector(selector);
+  const setHtml=(target,markup)=>{target.innerHTML=markup};
+  const subtitle=archive?'Archive dates · Username matching · This tab only':'Complete scans · Account ID matching · UTC';
+  const options=(start,end,value)=>history.map((h,i)=>i>=start&&i<=end?'<option value="'+i+'" '+(value===i?'selected':'')+'>'+fmt(h.timestamp)+'</option>':'').join('');
+  function draw(){
+    const ready=history.length>=2;
+    const range=history.slice(from,to+1);
+    const first=range[0],last=range.at(-1);
+    const d=ready?compareSnapshots(first,last):null;
+    const names=new Map(),lookup=new Map();
+    for(const h of range) for(const rows of [h.followers,h.following])for(const u of rows){
+      names.set(u.id,u.username);lookup.set(u.username.toLowerCase(),u.id);
+    }
+    const rate=d?.followBackPercent;
+    const metric=(name,n,desc)=>'<div class="box metric"><small>'+name+'</small><b>'+n+'</b><small>'+desc+'</small></div>';
+    setHtml(host,`
+      <div class="flex"><div><div class="eyebrow">Audience analytics</div><h2>Connection trends</h2><small>${subtitle}</small></div>
+      ${ready?`<div class="tools"><label>From<select data-from>${options(0,to-1,from)}</select></label><label>To<select data-to>${options(from+1,history.length-1,to)}</select></label><button data-all>All dates</button></div>`:''}</div>
+      ${ready?`<div class="grid">
+      ${metric('Followers',num(last.followers.length),'Started at '+num(first.followers.length))}
+      ${metric('Net growth',delta(d.netGrowth),num(d.newFollowers.length)+' gained · '+num(d.missingFollowers.length)+' lost')}
+      ${metric('Following',num(last.following.length),delta(last.following.length-first.following.length)+' over period')}
+      ${metric('Follow-back rate',rate===null?'—':rate.toFixed(1)+'%',num(index(last).mutuals.size)+' mutual connections')}
+      </div>
+      <div class="split"><div class="box"><div class="flex"><h3>Follower growth</h3><select aria-label="Chart interval" data-period><option value="scan">Every snapshot</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option></select></div>
+      <div data-chart></div></div>
+      <div class="box"><h3>What changed</h3><div class="groups">${Object.entries(groups).map(([key,title])=>'<button data-group="'+key+'">'+title+'<span class="chip '+(/missing|removed|broken/.test(key)?'loss':'')+'">'+num(d[key].length)+'</span></button>').join('')}</div></div></div>
+      <div class="split"><div class="box"><div class="flex"><h3 data-title></h3><input type="search" data-search aria-label="Filter changes" placeholder="Filter changes"></div><div class="scroll" data-rows></div><div class="flex"><button data-prev>Previous</button><small data-page></small><button data-next>Next</button></div></div>
+      <div class="box"><h3>Relationship timeline</h3><form class="tools" style="margin-top:10px"><input aria-label="Find account" placeholder="Exact username" maxlength="31" style="flex:1 1 110px" required><button>Find</button></form><div data-detail></div></div></div>`
+      :'<div class="box history"><h3>'+history.length+' of 2 snapshots</h3><p class="empty">'+(archive?'Load followers and following from one account. Save two different export dates to compare them.':'Complete two scans on different occasions to see growth. Cached and incomplete lists are not new snapshots.')+'</p></div>'}
+      <div class="box history"><div class="flex"><h3>Snapshot history · ${history.length}</h3>${history.length?'<button data-clear>Clear history</button>':''}</div><div class="scroll" data-history></div><small>Up to 90 snapshots, subject to storage limits. Oldest entries roll off first.</small></div>
+      <p class="public-note">Changes compare the selected endpoints. A missing account may have been renamed, deactivated or omitted. Dates show observations, not the time someone unfollowed. Follow-back rate is mutuals divided by following.</p>`);
+    const list=$('[data-history]');
+    for(let i=history.length-1;i>=0;i--){
+      const h=history[i],line=document.createElement('div');
+      line.className='line';
+      line.innerHTML='<b>'+fmt(h.timestamp)+'</b><small>'+num(h.followers.length)+' followers · '+num(h.following.length)+' following</small><button>Delete</button>';
+      line.querySelector('button').onclick=()=>{if(confirm('Delete the snapshot from '+fmt(h.timestamp)+'?'))onChange(history.filter(x=>x!==h))};
+      list.append(line);
+    }
+    if(history.length)$('[data-clear]').onclick=()=>{if(confirm('Delete these snapshots? Current lists will stay available.'))onChange([])};
+    if(!ready)return;
+    const change=()=>{page=0;query='';selected='';draw()};
+    $('[data-from]').onchange=e=>{from=Number(e.target.value);change()};
+    $('[data-to]').onchange=e=>{to=Number(e.target.value);change()};
+    $('[data-all]').onclick=()=>{from=0;to=history.length-1;change()};
+    function plot(){
+      const pts=series(range,period),values=pts.map(h=>h.followers.length);
+      const lo=Math.min(...values),hi=Math.max(...values),step=Math.max(1,Math.ceil((hi-lo)/4));
+      const base=Math.max(0,Math.floor((hi+lo)/2)-2*step);
+      const width=$('[data-chart]').clientWidth<420?300:560;
+      const coords=pts.map((h,i)=>[pts.length===1?width/2:48+(width-65)*(h.timestamp-pts[0].timestamp)/(pts.at(-1).timestamp-pts[0].timestamp),193-42*(values[i]-base)/step]);
+      const line=coords.map(c=>c.join(',')).join(' ');
+      const label=h=>fmt(h.timestamp).slice(0,10);
+      setHtml($('[data-chart]'),`<svg class="chart" viewBox="0 0 ${width} 224" role="img" aria-label="Followers from ${values[0]} to ${values.at(-1)} across ${pts.length} observations"><defs><linearGradient id="iaFade" x2="0" y2="1"><stop stop-color="#8966ed" stop-opacity=".29"/><stop offset="1" stop-color="#8966ed" stop-opacity=".025"/></linearGradient></defs>
+      ${[0,1,2,3,4].map(i=>'<path d="M48 '+(193-i*42)+'H'+(width-12)+'" stroke="#e6e7f1" stroke-dasharray="4 4"/><text x="0" y="'+(197-i*42)+'" font-size="11" fill="#55617a">'+num(base+i*step)+'</text>').join('')}
+      <polygon points="48,193 ${line} ${width-17},193" fill="url(#iaFade)"/><polyline fill="none" stroke="#7045d4" stroke-linejoin="round" stroke-width="3" points="${line}"/>
+      ${coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(pts.length>35?2:4)+'" stroke="#734dd4" fill="white" stroke-width="2"><title>'+fmt(pts[i].timestamp)+' · '+values[i]+' followers</title></circle>').join('')}
+      <text x="46" y="216" fill="#58657c" font-size="11">${label(pts[0])}</text><text x="${width-12}" y="216" fill="#58657c" font-size="11" text-anchor="end">${pts.length>1?label(pts.at(-1)):''}</text></svg>
+      <div class="flex"><small>${pts.length} points · Last observation per interval</small><span class="chip">Peak ${num(hi)}</span></div>`);
+    }
+    $('[data-period]').value=period;
+    $('[data-period]').onchange=e=>{period=e.target.value;plot()};plot();
+    function detail(id){
+      selected=id;
+      const target=$('[data-detail]');
+      target.replaceChildren();
+      if(!names.has(id)){target.textContent='No match in these dates.';return}
+      const tag=document.createElement('b');tag.className='line';tag.textContent='@'+names.get(id);target.append(tag);
+      const changes=document.createElement('div');changes.className='scroll';target.append(changes);
+      for(const point of timeline(range,id).reverse()){
+        const row=document.createElement('div');row.className='line';
+        const text=document.createElement('small');text.textContent=fmt(point.timestamp).slice(0,archive?10:16)+(point.name&&point.name!==names.get(id)?' · @'+point.name:'');
+        row.append(text,point.status);changes.append(row);
+      }
+    }
+    $('form').onsubmit=e=>{e.preventDefault();detail(lookup.get($('form input').value.trim().toLowerCase().replace(/^@/,'')))};
+    const rows=()=>{
+      for(const b of host.querySelectorAll('[data-group]'))b.setAttribute('aria-pressed',String(b.dataset.group===group));
+      const ids=d[group].filter(id=>names.get(id).toLowerCase().includes(query));
+      const visible=ids.slice(page*25,page*25+25),container=$('[data-rows]');
+      $('[data-title]').textContent=groups[group]+' · '+num(ids.length);
+      container.replaceChildren();container.scrollTop=0;
+      if(!visible.length)container.textContent=query?'No matches.':'No changes in this category.';
+      for(const id of visible){
+        const row=document.createElement('div');row.className='line';
+        const btn=document.createElement('button');btn.className='name';btn.textContent='@'+names.get(id);
+        btn.onclick=()=>{detail(id);if(host.clientWidth<700)$('[data-detail]').scrollIntoView({block:'nearest'})};
+        row.append(btn,'›');container.append(row);
+      }
+      $('[data-prev]').disabled=page===0;$('[data-next]').disabled=(page+1)*25>=ids.length;
+      $('[data-page]').textContent=ids.length?'Page '+(page+1)+' of '+Math.ceil(ids.length/25):'0 results';
+      if(visible.length)detail(visible[0]);else if(!selected)detail(names.keys().next().value);
+    };
+    for(const b of host.querySelectorAll('[data-group]'))b.onclick=()=>{group=b.dataset.group;query='';$('[data-search]').value='';page=0;rows()};
+    $('[data-search]').oninput=e=>{query=e.target.value.trim().toLowerCase().replace(/^@/,'');page=0;rows()};
+    $('[data-prev]').onclick=()=>{page--;rows()};$('[data-next]').onclick=()=>{page++;rows()};rows();
+  }
+  draw();
+}
+  const historyKey = scope + 'history110';
+  let historyWarning = '';
+  function savedHistory(){
+    try{
+      const rows=JSON.parse(localStorage.getItem(historyKey)||'[]').map(expandHistory);
+      if(!Array.isArray(rows)||rows.length>90||!rows.every((h,i)=>validate(h,owner)&&(!i||h.timestamp>rows[i-1].timestamp)))throw Error();
+      return rows;
+    }catch{
+      historyWarning='History unavailable. Check site storage or clear saved history.';
+      return [];
+    }
+  }
+  function writeHistory(rows){
+    try{
+      if(rows.length)localStorage.setItem(historyKey,JSON.stringify(rows.map(compactHistory)));
+      else localStorage.removeItem(historyKey);
+      historyWarning='';
+      return true;
+    }catch{historyWarning='History could not be saved. Your current results remain available.';return false}
+  }
+  function recordHistory(){
+    try{
+      const list=savedHistory();
+      if(historyWarning)return;
+      const next=retain(list,snapshot(owner,lastComplete,state.followers,state.following));
+      if(list.length&&next.length<2&&list.at(-1).timestamp!==lastComplete){
+        historyWarning='Comparison needs more space. Previous history preserved. Use offline exports.';return;
+      }
+      writeHistory(next);
+    }catch{historyWarning='Snapshot skipped. Check account IDs and available history space.'}
+  }
+  function insightsPanel(root){
+    const host=root.querySelector('[data-insights]');
+    if(!host)return;
+    const rows=savedHistory();
+    showInsights(host,rows,next=>{writeHistory(next);render()});
+    if(historyWarning){
+      const warn=document.createElement('p');warn.textContent=historyWarning;host.prepend(warn);
+      const reset=document.createElement('button');reset.textContent='Reset saved history';
+      reset.onclick=()=>{if(confirm('Delete saved analytics for this account?')){writeHistory([]);render()}};
+      host.append(reset);
+    }
   }
 
   const clearCachedScan = () => {
     if (state.scanning || state.unfollowing || owner !== getUserIdFromCookie()) return;
-    if (!confirm('Clear this account’s saved scan, whitelist and speed? Other accounts are unchanged.')) return;
+    if (!confirm('Clear this account’s saved scan, analytics history, whitelist and speed? Other accounts are unchanged.')) return;
     storageErrors.clear();
     try {
+      localStorage.removeItem(historyKey);historyWarning="";
       Object.values(STORAGE_KEYS).forEach(key => localStorage.removeItem(key));
       const legacy = loadJson('instalens_v1_cache', null);
       if (legacy?.userId === owner) localStorage.removeItem('instalens_v1_cache');
@@ -233,7 +499,7 @@ function preview(){
     state.speed = 'Balanced';
     lastComplete = 0; integrity = 'Unverified';
     state.incomplete = false;
-    state.details = [];
+    state.review = null; state.details = []; state.liveCounts = null;
     listPage = 0;
     filterCache = null;
     state.following = [];
@@ -339,6 +605,7 @@ function preview(){
   }
 
   function closeDashboard() {
+    stopReading?.();
     clearInterval(protectionTimer);
     state.stopBatch = true;
     if (scan) {
@@ -347,8 +614,46 @@ function preview(){
     }
   }
 
+  // Only trust an unambiguous, visible header on the signed-in user's profile.
+  function visibleCounts(){
+    const path=window.location.pathname;
+    if(!/^\/[a-z0-9._]{1,30}\/$/i.test(path)||!document.querySelectorAll)return null;
+    const headers=document.querySelectorAll('main header');
+    if(headers.length!==1)return null;
+    const header=headers[0];
+    const shown=e=>e.getClientRects().length>0 && e.getAttribute('aria-hidden')!=='true';
+    const name=path.slice(1,-1).toLowerCase();
+    if(!Array.from(header.querySelectorAll('h1,h2')).some(h=>shown(h)&&h.innerText.trim().toLowerCase()===name))return null;
+    if(!Array.from(header.querySelectorAll('a[href="/accounts/edit/"]')).some(shown))return null;
+    const result={path};
+    for(const link of header.querySelectorAll('a[href]')){
+      if(!shown(link))continue;
+      const match=/^((?:[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d*|0))\s+(followers?|following)$/i.exec(link.innerText.trim());
+      if(!match)continue;
+      const key=match[2].toLowerCase()==='following'?'following':'followers';
+      const href=link.getAttribute('href');
+      if(href!=='#'&&href!==path+key+'/')continue;
+      const count=Number(match[1].replaceAll(',',''));
+      if(key in result||!Number.isSafeInteger(count))return null;
+      result[key]=count;
+    }
+    return result.followers>0&&result.following>0?result:null;
+  }
+  function verifyVisible(counts){
+    if(!counts.path)return;
+    const current=visibleCounts();
+    if(!current||current.path!==counts.path||current.followers!==counts.followers||current.following!==counts.following)
+      throw Error('Profile changed or unavailable. Review counts before scanning again.');
+  }
   async function profileCounts(userId, job) {
     await job.checkpoint();
+    job.stage='Profile counts';
+    const visible=visibleCounts();
+    if(visible){
+      state.details.push('Count source · Visible own profile · No profile request');
+      return visible;
+    }
+    state.details.push('Count source · Profile request');
     const response = await guardedFetch(`/api/v1/users/${userId}/info/`, {
       credentials: 'include', signal: job.signal,
       headers: { 'X-IG-App-ID': '936619743392459', 'X-Requested-With': 'XMLHttpRequest' }
@@ -371,7 +676,7 @@ function preview(){
     let page = 0;
     let rows = 0;
     let invalid = 0;
-    const overlaps = new Set();
+    const overlaps = new Set(), repeated = new Set();
     while (true) {
       await job.checkpoint();
       if (cursors.has(maxId) || page >= 200) throw new Error(`Incomplete ${listType} pagination`);
@@ -383,6 +688,7 @@ function preview(){
       });
       if (maxId) params.set('max_id', maxId);
 
+      job.stage=(retry?'Recheck ':'')+listType+' · Page '+page;
       const res = await guardedFetch(`/api/v1/friendships/${userId}/${listType}/?${params.toString()}`, {
         credentials: 'include', signal: job.signal,
         headers: {
@@ -400,6 +706,7 @@ function preview(){
         const item = normalizeUser(raw);
         if (!item) { invalid++; continue; }
         if (seen.has(item.id)) {
+          if(repeated.size<5)repeated.add(item.username);
           overlaps.add(`${seen.get(item.id)}→${page}`);
           continue;
         }
@@ -421,10 +728,36 @@ function preview(){
     {
       state.details.push(`${retry ? 'Recheck' : listType === 'following' ? 'Following' : 'Followers'}: ${rows} rows · ${duplicates} duplicates${overlaps.size ? ' (pages ' + [...overlaps].slice(0,4).join(', ') + ')' : ''} · ${invalid} invalid · ${collected.length}/${expected} unique · ${Math.max(0, expected-collected.length)} missing · ${page} pages`);
     }
+    if (state.liveCounts?.userId === userId) state.liveCounts[listType].available = collected.length;
     if (collected.length === expected) return collected;
-    if (!retry) {
+    // Limit the recheck by overlap and scan size, independent of the profile gap. Never replay a large or malformed list.
+    if (!retry && duplicates>0 && duplicates<=2 && !invalid && expected>collected.length && page<=6) {
+      state.details.push('Repeated rows · '+[...repeated].map(n=>'@'+n).join(', ')+' · Checking once from scratch. Results are never combined.');
       await job.delay(getSpeedDelay() * 2);
       return fetchFollowList(userId, listType, expected, job, true);
+    }
+    if(!invalid&&collected.length<expected){
+      if(repeated.size)state.details.push('Repeated rows · '+[...repeated].map(n=>'@'+n).join(', ')+' · Counted once per ID');
+      const names=collected.map(u=>u.username.toLowerCase()).sort();
+      const previous=state.scanOwner===userId?state[listType]:null;
+      const gap=expected-collected.length;
+      state.details.push('List ended without a next page · Profile '+expected+' · Returned '+collected.length+' · Gap '+gap+'. No extra identity was supplied.');
+      if(previous?.length){
+        const ids=new Set(collected.filter(u=>u.hasAccountId).map(u=>u.id));
+        const old=previous.filter(u=>u.hasAccountId!==false&&/^[0-9]+$/.test(u.id)&&validUsername(u.username));
+        const absent=old.filter(u=>!ids.has(u.id));
+        state.details.push('Prior cache · '+old.length+' comparable IDs · '+absent.length+' absent now'+(absent.length?' · Earlier names only, not confirmed losses: '+absent.slice(0,5).map(u=>'@'+u.username).join(', '):''));
+        if(!old.length){
+          const current=new Set(names);
+          const missing=previous.filter(u=>validUsername(u.username)&&!current.has(u.username.toLowerCase()));
+          state.details.push('Username comparison only · '+missing.length+' earlier names absent'+(missing.length?' · '+missing.slice(0,5).map(u=>'@'+u.username).join(', '):''));
+        }
+      }
+      if(names.length && !state.review)state.review={names,listType};
+    }
+    if (!invalid && state.liveCounts?.userId === userId) {
+      state.liveCounts[listType].partial = true;
+      return collected;
     }
     throw new Error(`${listType} count mismatch (${collected.length}/${expected})`);
   }
@@ -445,6 +778,221 @@ function preview(){
     });
   }
 
+  let stopReading;
+  function compareNames(scanned, observed) {
+    const unique = names => new Set(names.map(x=>x.trim().replace(/^@/,'').toLowerCase()).filter(validUsername));
+    const a=unique(scanned), b=unique(observed);
+    const only=(x,y)=>[...x].filter(n=>!y.has(n)).sort();
+    const extra=only(b,a);
+    return {scan:a.size, visible:b.size, matches:b.size-extra.length, extra, absent:only(a,b)};
+  }
+
+  function searchEvidence(dialog,key,name){
+    const input=dialog.querySelector('input');
+    if(input?.value.trim().toLowerCase()!==name)return '';
+    for(const a of dialog.querySelectorAll('a[href]')){
+      if(a.getAttribute('href').toLowerCase()!=='/'+name+'/'||!a.getClientRects().length)continue;
+      for(let row=a.parentElement;row&&row!==dialog;row=row.parentElement){
+        const paths=new Set(Array.from(row.querySelectorAll('a[href]'),e=>e.getAttribute('href').toLowerCase()));
+        if(paths.size!==1)break;
+        if(Array.from(row.querySelectorAll('button,[role="button"]')).some(b=>b.innerText.trim()===(key==='following'?'Following':'Remove')))return 'Confirmed in search';
+      }
+    }
+    return /No results found/i.test(dialog.innerText)?'No search result (unconfirmed)':'';
+  }
+  function openSearch(key,name,live,root,done){
+    const profile=visibleCounts();
+    if(stopReading||state.scanning||state.unfollowing||sessionEnded||remaining()||!profile||profile.path!==live.path||document.querySelector('[role="dialog"]'))return false;
+    const link=Array.from(document.querySelectorAll('main header a[href]')).find(a=>a.innerText.trim().toLowerCase().split(/\s+/).at(-1)===key&&['#',profile.path+key+'/'].includes(a.getAttribute('href')));
+    if(!link)return false;
+    let opened=false, outcome='', last='',start=Date.now();
+    const restore=()=>{clearInterval(timer);stopReading=null;root.style.removeProperty('display')};
+    const timer=setInterval(()=>{
+      if(!root.isConnected||owner!==getUserIdFromCookie()||live!==state.liveCounts||Date.now()-start>120000){restore();return}
+      const dialog=document.querySelector('[role="dialog"]');
+      if(!dialog){
+        if(opened||Date.now()-start>10000){
+          restore();
+          if(opened&&visibleCounts()?.path===live.path)done(outcome||'No stable exact result');
+        }
+        return;
+      }
+      if(dialog.innerText.trim().split('\n')[0].toLowerCase()!==key)return;
+      opened=true;
+      const next=searchEvidence(dialog,key,name);
+      outcome=next===last?next:'';last=next;
+    },350);
+    stopReading=restore;root.style.setProperty('display','none','important');link.click();
+    return true;
+  }
+  function checkPanel(host,live,root){
+    const section=document.createElement('section');
+    section.innerHTML='<h3>Direct Check</h3><p>Read-only Instagram search · Results stay in this tab. Missing rows are not proof of an unfollow.</p><input aria-label="Exact Instagram username" placeholder="@username" maxlength="31" style="padding:10px;border:1px solid #bbc5db;border-radius:9px"><div role="status" style="max-height:260px;overflow:auto"></div>';
+    host.append(section);
+    const input=section.querySelector('input'),out=section.lastElementChild;
+    live.searches ??= new Map();
+    const draw=()=>{
+      out.replaceChildren();
+      for(const [name,result] of live.searches){
+        const row=document.createElement('div');
+        row.style.cssText='padding:10px;border-bottom:1px solid #ddd;overflow-wrap:anywhere;line-height:1.6';
+        const title=document.createElement('strong');title.textContent='@'+name;row.append(title);
+        for(const key of ['following','followers']){
+          const line=document.createElement('div');
+          const listed=live.lists[key].some(n=>n.toLowerCase()===name);
+          const confirmed=result[key]==='Confirmed in search';
+          const status=confirmed?'Yes · Exact match':result[key]||'Not checked';
+          line.style.color=confirmed?'#00664b':'#744600';
+          line.textContent=(key==='following'?'You follow':'Follows you')+' · '+status+' · '+(listed?'Listed in scan':'Not listed in scan');
+          row.append(line);
+        }
+        out.prepend(row);
+      }
+    };
+    draw();
+    const hint=document.createElement('p');
+    hint.textContent='Enter a username, choose a list, then type the same name in Instagram. Wait for results to settle and close the dialog. Repeat for the other list.';
+    section.append(hint);
+    for(const key of ['following','followers']){
+      const search=document.createElement('button');
+      search.className='il-btn';search.textContent='Search '+(key==='following'?'Following':'Followers');
+      section.append(search);
+      search.onclick=()=>{
+        const name=input.value.trim().replace(/^@/,'').toLowerCase();
+        if(!validUsername(name)){hint.textContent='Enter a valid username first.';return}
+        if(!openSearch(key,name,live,root,value=>{
+          live.searches.set(name,live.searches.get(name)||{});
+          live.searches.set(name,{...live.searches.get(name),[key]:value});
+          if(value!=='Confirmed in search'||!live.lists[key].some(n=>n.toLowerCase()===name)){
+            live.disputed=true;state.selectedUsernames.clear();updateProtection(root);
+          }
+          draw();
+        }))hint.textContent='Search unavailable. Check the profile, session and cooldown.';
+      };
+    }
+  }
+  function reconciliationPanel(root) {
+    const live=state.liveCounts, host=root.querySelector('[data-compare-lists]');
+    if(!host || !live?.lists || live.userId!==getUserIdFromCookie() || state.scanning || state.unfollowing)return;
+    host.className='il-counts';
+    host.innerHTML='<h2>List Reconciliation</h2><p>Open each Instagram list, scroll to the end, then close it to compare. Only loaded usernames count. Differences do not prove an unfollow.</p><div class="il-stats" style="grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))"></div><div role="status"></div>';
+    const message=host.lastElementChild;
+    checkPanel(host,live,root);
+    for(const key of ['following','followers']){
+      const label=key==='following'?'Following':'Followers';
+      const card=document.createElement('div');
+      card.className='il-stat-card';
+      host.querySelector('.il-stats').append(card);
+      const button=document.createElement('button');
+      button.className='il-btn';button.textContent='Compare '+label;
+      const output=document.createElement('div');
+      output.style.cssText='font-size:14px;line-height:1.65;overflow-wrap:anywhere;text-align:left;margin-top:8px';
+      const manual=document.createElement('details');
+      manual.innerHTML='<summary>Paste usernames</summary><textarea style="width:100%" rows="3" maxlength="340000" placeholder="One username per line" aria-label="'+label+' usernames"></textarea><button class="il-btn">Compare pasted '+label+'</button>';
+      card.append(button,output,manual);
+      function draw(){
+        const r=live[key].comparison;
+        output.replaceChildren();
+        const line=text=>{const e=document.createElement('div');e.textContent=text;output.append(e)};
+        line('Profile '+live[key].expected+' · Scan '+live.lists[key].length);
+        if(!r)return line('Awaiting comparison');
+        line(r.source+' '+r.visible+' · Matched '+r.matches);
+        for(const [title,names] of [['Only in '+r.source,r.extra],['Only in scan',r.absent]]){
+          const d=document.createElement('details'),s=document.createElement('summary');
+          s.textContent=title+' ('+names.length+')';d.append(s);
+          d.open=names.length>0&&names.length<=5;
+          const list=document.createElement('div');list.style.cssText='max-height:150px;overflow:auto';
+          list.textContent=names.map(n=>'@'+n).join(' · ');d.append(list);output.append(d);
+        }
+        if(r.visible!==live[key].expected)line('Profile count differs from this list.');
+      }
+      draw();
+      function finish(names,source){
+        if(live!==state.liveCounts||owner!==getUserIdFromCookie())return;
+        const r=compareNames(live.lists[key],names);
+        if(!r.visible){message.textContent='No usernames found. Try pasting the list.';return}
+        live[key].comparison={...r,source};
+        if(r.extra.length||r.absent.length||r.visible!==live[key].expected){
+          live.disputed=true;state.selectedUsernames.clear();updateProtection(root);
+        }
+        draw();
+        message.textContent=label+' compared locally. Scan and history unchanged.'+(live.disputed||state.incomplete?' Unfollow disabled.':'');
+      }
+      manual.querySelector('button').onclick=()=>{
+        const names=manual.querySelector('textarea').value.trim().split(/[\s,]+/);
+        if(names.length>10000||names.some(n=>!validUsername(n.replace(/^@/,'')))){
+          message.textContent='Enter up to 10,000 valid usernames only.';return;
+        }
+        finish(names,'pasted list');manual.open=false;
+      };
+      button.onclick=()=>{
+        const current=visibleCounts();
+        const link=current&&current.path===live.path&&Array.from(document.querySelectorAll('main header a[href]')).find(a=>a.innerText.trim().toLowerCase().split(/\s+/).at(-1)===key && ['#',current.path+key+'/'].includes(a.getAttribute('href')));
+        if(!link||stopReading||document.querySelector('[role="dialog"]')){
+          message.textContent='Use your own English profile with no dialog open, or paste usernames.';return;
+        }
+        const seen=new Set(),start=Date.now();
+        let opened=false,timer;
+        const restore=()=>{
+          clearInterval(timer);stopReading=null;root.style.removeProperty('display');
+        };
+        stopReading=restore;
+        root.style.setProperty('display','none','important');
+        timer=setInterval(()=>{
+          if(!root.isConnected||getUserIdFromCookie()!==owner||Date.now()-start>300000){
+            restore();message.textContent='Comparison expired. Try again.';return;
+          }
+          const dialog=document.querySelector('[role="dialog"]');
+          if(!dialog){
+            if(opened||Date.now()-start>10000){
+              restore();
+              if(opened&&visibleCounts()?.path===live.path)finish([...seen],'Instagram');
+              else message.textContent='List unavailable. Try pasting usernames.';
+            }
+            return;
+          }
+          const title=dialog.innerText.trim().split('\n')[0].trim();
+          if(!dialog.innerText.trim())return;
+          if(title.toLowerCase()!==key||dialog.querySelector('input')?.value){
+            restore();message.textContent='Close the dialog and use an unfiltered list.';return;
+          }
+          opened=true;
+          for(const a of dialog.querySelectorAll('a[href]')){
+            const name=a.innerText.trim().toLowerCase();
+            if(validUsername(name)&&a.getAttribute('href').toLowerCase()==='/'+name+'/'&&a.getClientRects().length)seen.add(name);
+          }
+        },350);
+        link.click();
+      };
+    }
+  }
+
+  function partialInsights() {
+    const live=state.liveCounts, p=live?.preview;
+    if(!p || live.userId!==getUserIdFromCookie())return '';
+    const cards=[['Available followers',p.names.length],['Available following',live.following.available],
+      ['Observed mutuals',p.mutuals],['Observed follow-back rate',p.rate]];
+    return '<section class="il-counts"><h2>Live analytics · Partial scan</h2><p>Read only · Calculated from returned accounts. Missing accounts can change the rate.</p>'+
+      '<div class="il-stats">'+cards.map(([label,value])=>'<div class="il-stat-card"><div class="il-stat-label">'+label+'</div><div class="il-stat-val">'+value+'</div></div>').join('')+
+      '</div><details><summary>Review returned followers ('+p.names.length+')</summary><div style="max-height:180px;overflow:auto;line-height:1.8;overflow-wrap:anywhere">'+
+      p.names.filter(validUsername).map(n=>'@'+n).join(' · ')+'</div></details><p>Trends below use complete scans only. This preview is not saved.</p></section>';
+  }
+
+  function countPanel() {
+    const live = state.liveCounts;
+    if (!live || live.userId !== getUserIdFromCookie()) return '';
+    const rows = ['following','followers'].map(key => {
+      const item = live[key];
+      const gap = item.expected - item.available;
+      const note = item.available == null ? 'Not measured' : gap === 0 ? 'Counts match' :
+        gap > 0 ? gap + ' fewer returned' : -gap + ' extra returned';
+      return '<tr><th scope="row">'+(key==='following'?'Following':'Followers')+'</th><td>'+item.expected+
+        '</td><td>'+(item.available ?? '—')+'</td><td>'+note+'</td></tr>';
+    }).join('');
+    return '<section class="il-counts"><table><caption>Latest scan</caption><thead><tr><th>List</th><th>Instagram Count</th><th>Available Accounts</th><th>Comparison</th></tr></thead><tbody>'+rows+
+      '</tbody></table><small>Available accounts are unique IDs from a finished list pass. A gap does not identify an account or confirm an unfollow.</small></section>';
+  }
+
   async function startScan() {
     if (state.scanning || state.unfollowing) return;
     if (remaining() || sessionEnded) { render(); return; }
@@ -458,7 +1006,7 @@ function preview(){
     const job = scan = newScan(userId);
     listPage = 0;
     state.scanning = true;
-    state.details = [];
+    state.review = null; state.details = []; state.liveCounts = null;
     state.selectedUsernames.clear();
     state.activeView = 'dashboard';
     state.statusText = 'Scanning your Following and Followers lists...';
@@ -466,21 +1014,44 @@ function preview(){
 
     try {
       const previous = state.scanOwner === userId ? state.followers : null;
+      job.stage='Profile counts';
       const counts = await profileCounts(userId, job);
+      state.liveCounts = {userId, following:{expected:counts.following,available:counts.following===0?0:null},
+        followers:{expected:counts.followers,available:counts.followers===0?0:null}};
+      if(Math.max(counts.following,counts.followers)>10000)throw Error('Use Offline Archive above 10,000 per list');
       await job.delay(getSpeedDelay());
+      verifyVisible(counts);
       const followingList = counts.following === 0 ? [] : await fetchFollowList(userId, 'following', counts.following, job);
-      if (previous) {
+      if (previous && !state.liveCounts.following.partial) {
         const oldIds = new Set(state.following.map(u => u.id));
         const ids = new Set(followingList.map(u => u.id));
         state.details.push(`Compared with last scan: ${followingList.filter(u => !oldIds.has(u.id)).length} added, ${state.following.filter(u => !ids.has(u.id)).length} missing from Following`);
       }
       await job.delay(getSpeedDelay());
+      verifyVisible(counts);
       const followersList = counts.followers === 0 ? [] : await fetchFollowList(userId, 'followers', counts.followers, job);
 
       await job.checkpoint();
       const prepared = followingList.length + followersList.length >= 50000
         ? await prepareLists(followingList, followersList, job) : null;
       await job.checkpoint();
+      job.stage='Final verification';
+      verifyVisible(counts);
+      state.liveCounts.path=counts.path;
+      state.liveCounts.lists={following:followingList.map(u=>u.username),followers:followersList.map(u=>u.username)};
+      if (state.liveCounts.following.partial || state.liveCounts.followers.partial) {
+        const mutuals = followingList.length - missingFollowers(followingList, followersList).length;
+        state.liveCounts.preview = {mutuals, names:followersList.map(u=>u.username).sort(),
+          rate:followingList.length ? (100*mutuals/followingList.length).toFixed(1)+'%' : '—'};
+        state.incomplete = true;
+        integrity = 'Partial · Read only';
+        state.statusText = 'Partial scan · Both lists checked. Counts differ from the profile. Open Analytics for the live preview. Unfollow disabled.';
+        state.details.push('Previous results kept. No snapshot saved.');
+        const prior = loadJson(STORAGE_KEYS.cache, null);
+        if (prior?.userId === userId) saveJson(STORAGE_KEYS.cache, {...prior, countsVerified:false});
+        return;
+      }
+      if(waitInfo){waitInfo=null;saveJson(waitKey,null)}
       state.newUnfollowers = missingFollowers(previous || [], followersList);
       state.incomplete = false;
       state.previousFollowerCount = previous?.length ?? null;
@@ -501,16 +1072,19 @@ function preview(){
         followers: followersList
       });
 
+      if(!storageErrors.has(STORAGE_KEYS.cache)) recordHistory();
       state.statusText = `Scan complete: ${followingList.length} Following and ${followersList.length} Followers.`;
     } catch (err) {
       if (job.signal.aborted) {
-        state.details = [];
+        state.review = null; state.details = []; state.liveCounts = null;
         state.statusText = 'Scan cancelled. Previous results kept.';
         return;
       }
       state.incomplete = true;
       integrity = 'Partial · Unverified';
-      state.details.push('Incomplete scan discarded. Previous results kept.');
+      state.details.push('Stopped at · '+(job.stage||'Session check'));
+      state.details.push(state.review?'Read-only review only. Dashboard totals are from the previous cache. No snapshot saved.':'Incomplete scan discarded. Previous results kept.');
+      if(lastComplete)state.details.push('Previous verified scan · '+new Date(lastComplete).toISOString()+' · Current counts unverified');
       const lastScan = loadJson(STORAGE_KEYS.cache, null);
       if (lastScan?.userId === userId) {
         saveJson(STORAGE_KEYS.cache, { ...lastScan, countsVerified: false });
@@ -814,7 +1388,7 @@ function preview(){
   }
 
   async function runBatchUnfollow(usersToProcess) {
-    if (remaining() || sessionEnded || reviewLegacy || storageErrors.size || state.scanning || state.incomplete || state.unfollowing ||
+    if (state.liveCounts?.disputed || remaining() || sessionEnded || reviewLegacy || storageErrors.size || state.scanning || state.incomplete || state.unfollowing ||
         state.activeTab !== 'not-following-back' || !state.scanOwner) return;
     getComputedLists();
     const {outgoing, incoming} = relationships;
@@ -827,7 +1401,7 @@ function preview(){
 
     state.unfollowing = true;
     state.stopBatch = false;
-    state.details = [];
+    state.review = null; state.details = []; state.liveCounts = null;
     const report = { selected: eligible.length, verified: 0, failed: 0, uncertain: 0, skipped: 0 };
     let reason = '';
     let active = '';
@@ -1091,7 +1665,7 @@ function preview(){
       {
         heading: 'Data Collection & Storage',
         paragraph:
-          "Live mode uses your Instagram session and may load profile images from Meta. No data goes to an InstaLens server. Scan results, whitelist, speed and cooldown are stored in Instagram site storage on this device. Clear Cache keeps the cooldown."
+          "Live mode uses your Instagram session and may load profile images from Meta. No data goes to an InstaLens server. Complete scan history (up to 90 snapshots), scan results, whitelist, speed and cooldown are stored in Instagram site storage on this device. Clear Cache keeps the cooldown."
       },
       {
         heading: 'Usage & Best Practices',
@@ -1389,6 +1963,11 @@ function preview(){
           grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 12px;
         }
+        #instalens-root .il-counts{margin:16px 0;padding:14px;border:1px solid #d9dfee;border-radius:16px;background:#fff;color:#1d2941}
+        #instalens-root .il-counts table{width:100%;table-layout:fixed;font-size:clamp(11px,2vw,15px);font-variant-numeric:tabular-nums}
+        #instalens-root .il-counts :is(th,td){padding:9px 2px;text-align:center;overflow-wrap:anywhere;border-bottom:1px solid #edf0f6}
+        #instalens-root .il-counts caption{text-align:left;color:#5934a2;font-weight:700}
+        #instalens-root .il-counts small{display:block;color:#475569;margin-top:10px}
         .il-stat-card {
           border: 1px solid #e2e8f0;
           border-radius: 16px;
@@ -1778,6 +2357,48 @@ function preview(){
           #instalens-root .il-doc-card{padding:12px}
         }
         @media(prefers-reduced-motion:reduce){#instalens-root *{transition:none!important;animation:none!important}}
+.ia{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#19223b;--ink:#17213a;--purple:#6140c5;--green:#08765e;--muted:#57657d;--rule:#e1e5f0;max-width:1160px;margin:18px auto;text-align:left}
+.ia *{box-sizing:border-box;min-width:0}
+.ia h2,.ia h3,.ia p{margin:0;color:inherit;font-weight:inherit}
+.ia h2{font-size:clamp(24px,3vw,32px);line-height:1.15;font-weight:750;letter-spacing:-1.1px}
+.ia h3{font-size:17px;font-weight:700;letter-spacing:-.35px}
+.ia small,.ia .muted{font-size:13px;color:var(--muted)}
+.ia .eyebrow{font-size:11px;font-weight:750;letter-spacing:1.6px;text-transform:uppercase;color:var(--purple);margin-bottom:5px}
+.ia .flex{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.ia .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ia label{font-size:12px;font-weight:600;color:var(--muted)}
+.ia :is(button,input,select){font:inherit;line-height:1.3;min-height:38px;color:var(--ink);background:white;border:1px solid #d9dfec;border-radius:10px;padding:8px 11px;max-width:100%;transition:border-color .14s,background-color .14s}
+.ia label select{display:block;font-size:13px;margin-top:3px}
+.ia button{cursor:pointer;font-weight:600;font-size:13px}
+.ia button:hover:not(:disabled){border-color:#8b73d5;background:#f6f4ff;color:#47339a}
+.ia button:disabled{opacity:.5;cursor:default}
+.ia :focus-visible{outline:3px solid #917ee0;outline-offset:2px}
+.ia button[aria-pressed=true]{background:#ede8ff;color:#49269e;border-color:#c9baf9}
+.ia .box{background:white;border:1px solid var(--rule);border-radius:18px;padding:19px;box-shadow:0 3px 10px #222d5305}
+.ia .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:17px 0 12px}
+.ia .metric{position:relative;overflow:hidden}
+.ia .metric b{display:block;font-size:30px;letter-spacing:-1px;font-weight:720;color:inherit;font-variant-numeric:tabular-nums}
+.ia .metric:first-child{background:linear-gradient(117deg,#30255e,#5841b6);color:white;border-color:transparent}
+.ia .metric:first-child small{color:#f2eeff}
+.ia .metric:first-child:after{content:"";position:absolute;right:-42px;top:-36px;width:112px;height:112px;border:16px solid #ffffff10;border-radius:50%;pointer-events:none}
+.ia .split{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(270px,1fr);gap:12px;margin:12px 0}
+.ia .chart{width:100%;height:auto;display:block;overflow:visible;margin:14px 0 4px}
+.ia .line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.ia .line:last-child{border:0}
+.ia .chip{padding:4px 9px;background:#ebf8f4;color:#086651;border-radius:8px;font-size:12px;font-weight:650;white-space:nowrap}
+.ia .loss{color:#a03e53;background:#fff0f2}
+.ia .groups{display:grid;gap:6px;margin-top:12px}
+.ia .groups button{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;width:100%}
+.ia .name{background:none;color:var(--purple);border:none;padding:4px;text-align:left;overflow-wrap:anywhere}
+.ia .scroll{max-height:308px;overflow:auto;margin:10px 0;scrollbar-gutter:stable}
+.ia .public-note{margin:15px 0;color:var(--muted);font-size:13px}
+.ia .empty{padding:22px 0;color:var(--muted)}
+.ia .picked{background:#f6f4ff}
+.ia .history{margin-top:12px}
+.ia .foot{border-top:1px solid var(--rule);padding-top:10px;margin-top:10px}
+@media(max-width:820px){.ia .grid,.ia .split{grid-template-columns:repeat(2,minmax(0,1fr))}.ia .split{grid-template-columns:100%}.ia .groups{grid-template-columns:repeat(2,minmax(0,1fr))}.ia .box{padding:13px}.ia .metric b{font-size:24px}.ia :is(button,input,select){min-height:44px}.ia input{font-size:16px}}
+@media(max-width:520px){.ia .groups{grid-template-columns:100%}.ia .grid{gap:6px}.ia .tools label,.ia label select,.ia input{width:100%}.ia .line{flex-wrap:wrap}.ia .metric b{font-size:21px}.ia .chart{min-height:140px}.ia .box{padding:11px}}
+@media(prefers-reduced-motion:reduce){.ia *{transition:none!important}}
       </style>
 
       <div class="il-shell">
@@ -1792,6 +2413,7 @@ function preview(){
 
           <div class="il-actions">
             <button class="il-btn ${state.activeView === 'dashboard' ? 'active-view' : ''}" data-action="view-dashboard">Dashboard</button>
+            <button class="il-btn ${state.activeView === 'analytics' ? 'active-view' : ''}" data-action="view-analytics">Analytics</button>
             <button class="il-btn ${state.activeView === 'how-it-works' ? 'active-view' : ''}" data-action="view-how">How It Works</button>
             <button class="il-btn ${state.activeView === 'privacy' ? 'active-view' : ''}" data-action="view-privacy">Privacy</button>
             <button class="il-btn" data-action="whitelist-manager">Whitelist (${state.whitelist.length})</button>
@@ -1800,8 +2422,8 @@ function preview(){
               <button class="il-btn danger" data-action="cancel-scan">Cancel Scan</button>
             ` : `<button class="il-btn il-scan-btn" data-action="start-scan" ${state.unfollowing ? 'disabled' : ''}>Scan Now</button>`}
             <button class="il-btn" data-action="archive-download" title="Download the offline viewer and open it to import JSON">Offline Archive ↓</button>
-            <button class="il-btn" data-action="export-csv">CSV</button>
-            <button class="il-btn" data-action="export-json">JSON</button>
+            <button class="il-btn" data-action="export-csv" ${state.activeView==="analytics"?"hidden":""}>CSV</button>
+            <button class="il-btn" data-action="export-json" ${state.activeView==="analytics"?"hidden":""}>JSON</button>
             <button class="il-btn danger" data-action="close-app" ${state.unfollowing ? 'disabled' : ''}>Close</button>
             ${state.unfollowing ? '<button class="il-btn danger" data-action="stop-batch">Stop Batch</button>' : ''}
           </div>
@@ -1828,11 +2450,14 @@ function preview(){
         </div>
 
         ${
+          state.activeView === 'analytics' ? (state.liveCounts?.preview ? countPanel() : '') + partialInsights() + '<div class="ia" data-insights></div>' :
           state.activeView === 'how-it-works'
             ? renderHowItWorks()
             : state.activeView === 'privacy'
               ? renderPrivacyPage()
               : `
+        ${countPanel()}
+        ${state.incomplete ? '<p>Previous data · The cards and lists below exclude incomplete scans.</p>' : ''}
         <div class="il-stats">
           <div class="il-stat-card">
             <div class="il-stat-label">FOLLOWING</div>
@@ -1981,6 +2606,12 @@ function preview(){
       </div>
     `;
 
+    const target=root.querySelector('.il-counts, [data-insights], .il-stats');
+    if(target && state.liveCounts?.lists){
+      const panel=document.createElement('section');panel.dataset.compareLists='';
+      target.before(panel);reconciliationPanel(root);
+    }
+    insightsPanel(root);
     updateProtection(root);
     const status = root.querySelector('.il-status-message');
     status.textContent = (scan?.paused ? 'Paused · ' : '') + state.statusText;
@@ -1990,6 +2621,37 @@ function preview(){
       detail.textContent = line;
       status.appendChild(detail);
     }
+    // Keep incomplete rows separate from verified relationships and persisted history.
+    if(state.review && state.incomplete && getUserIdFromCookie()===owner){
+      const review=state.review;
+      const box=document.createElement('details'),title=document.createElement('summary');
+      title.textContent='Review '+review.names.length+' returned usernames · '+review.listType+' · Read only';
+      title.style.cssText='cursor:pointer;font-weight:650;padding:6px 0';
+      box.appendChild(title);
+      const content=document.createElement('div');
+      content.style.cssText='max-height:190px;overflow:auto;background:white;color:#17213a;padding:8px;border-radius:8px';
+      box.appendChild(content);
+      box.ontoggle=()=>{
+        content.replaceChildren();
+        if(!box.open)return;
+        let page=0;
+        const draw=()=>{
+          content.replaceChildren();
+          const add=(tag,text)=>{
+            const e=document.createElement(tag);e.textContent=text;content.appendChild(e);return e;
+          };
+          const pages=Math.ceil(review.names.length/50);
+          const prev=add('button','Earlier names'),next=add('button','More names');
+          prev.disabled=!page;next.disabled=page+1>=pages;
+          prev.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()};
+          add('span',' Page '+(page+1)+' / '+pages);
+          for(const name of review.names.slice(page*50,page*50+50))add('div','Returned @'+name);
+          content.scrollTop=0;
+        };
+        draw();
+      };
+      status.appendChild(box);
+    }
     if (storageErrors.size) {
       const warning = document.createElement('div');
       warning.setAttribute('role', 'alert');
@@ -1997,6 +2659,8 @@ function preview(){
       warning.textContent = [...new Set(storageErrors.values())].join(' ');
       status.appendChild(warning);
     }
+    if(storageErrors.has(STORAGE_KEYS.cache))status.append(' Free space in Analytics history and scan again to refresh the saved copy.');
+    if(historyWarning && state.activeView!=='analytics')status.append(' '+historyWarning);
     const search = root.querySelector('.il-search');
     if (search) search.value = state.filters.search;
     root.querySelectorAll('.il-list .il-row').forEach((row, i) => populateRow(row, pageUsers[i]));
@@ -2029,6 +2693,9 @@ function preview(){
   function bindEvents(root, filteredUsers, lists, pageUsers) {
     root.querySelector('[data-action="legacy-import"]')?.addEventListener('click', () => resolveLegacy(true));
     root.querySelector('[data-action="legacy-skip"]')?.addEventListener('click', () => resolveLegacy(false));
+    root.querySelector('[data-action="view-analytics"]')?.addEventListener('click',()=>{
+      state.activeView='analytics';render();root.scrollTop=0;
+    });
     function goToPage(number) {
       if (!Number.isSafeInteger(number)) return;
       state.selectedUsernames.clear();

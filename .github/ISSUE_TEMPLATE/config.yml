@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Usage questions
+    url: https://github.com/shabbirshowne/InstaLens/discussions
+    about: Ask a question using fictional examples.
+  - name: Private security reports
+    url: https://github.com/shabbirshowne/InstaLens/security/policy
+    about: Read the policy before reporting a vulnerability.

@@ -1,3 +1,34 @@
+# v1.1.0 · Local offline checks
+
+Brave on macOS, synthetic data only. Open Analytics-Checks.html to repeat the 37 analytics checks. Six browser suites cover analytics, dashboard regression (36 checks per build), rendering (12), controls (10), dashboard scale and archive performance. Layout checks at 320, 375, 390, 430, 768, 1024 and 1440 CSS pixels do not certify phone support.
+
+Integrity-Checks.html runs 12 additional browser checks with synthetic files. These cover failed imports, isolation, storage accounting, wrong-profile and truncated backup rejection, and restored comparison totals. The backup round trip uses in-memory files. The OS download dialog and real personal archives were not tested.
+
+The live-format simulation retained two snapshots of 10,000 followers and 10,000 following with 30-character usernames and 20-digit IDs in 2,080,213 serialized characters. This does not guarantee free site storage. Disk identity tests include hard links. The 4 GiB guard was simulated.
+
+Run the Node checks from this folder with Node.js 24 or later.
+
+```sh
+node integrity-test.cjs
+node analytics-test.cjs
+node scale-test.cjs
+node mode-test.cjs
+node history-test.cjs
+node batch-test.cjs
+node protection-test.cjs
+node smart-scan-test.cjs
+node stability-test.cjs
+node disk-test.cjs
+```
+
+Smart Scan was tested with synthetic profile headers, responses and time. Checks cover request counts, ambiguous headers, changed profiles, rejected partial lists, per-account waits, reloads and recovery. Those automated tests use no live account. Separate manual tests in Brave covered both lists, partial analytics, duplicate rechecks, reconciliation and eight searches across four usernames. Exact matches and inconclusive results were observed. Unfollow stayed disabled during partial scans. No account changes were tested live. Performance-Test.html passed with two synthetic snapshots of one million followers and one million following each, including 100,000 changes per category, prefix search, pagination and timeline.
+
+Earlier v1.1.0 scale benchmark, not rerun for this revision. Two synthetic Disk Mode builds each imported 50 million followers and 50 million following, including 25 million mutuals. Build times were 3m 22.5s and 3m 23.7s excluding data generation. The comparison took 1:08.176 (m:ss.mmm) with peak process RSS of 66.2 MiB. Six categories returned five million changes each. First, second and final pages, exact prefix filtering and timeline passed. The test used short sorted usernames on one 8 GiB Mac. Random input, longer names and slower disks may behave differently. The interactive Disk Analytics UI was tested separately with a smaller dataset.
+
+Previous test results follow for context.
+
+---
+
 # v1.0.9 offline verification
 
 No Instagram requests or real account changes. Browser tests used Brave and synthetic data. Storage, clipboard, downloads and account actions were simulated.
@@ -15,6 +46,7 @@ Run the included checks from the extracted release folder with Node.js 24+.
 
 ```sh
 node protection-test.cjs
+node smart-scan-test.cjs
 node batch-test.cjs
 node stability-test.cjs
 node disk-test.cjs

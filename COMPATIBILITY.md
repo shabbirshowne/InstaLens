@@ -2,7 +2,7 @@
 
 | Original method | Decision |
 |---|---|
-| Desktop console | Optional and experimental. The previous build opened in Brave on macOS. Instagram returned HTTP 429. This version was tested offline only. Windows, Firefox, Safari and Edge remain unverified. |
+| Desktop console | Optional and experimental. In v1.1.0, desktop Brave on macOS was used for partial scans, list comparisons and exact searches. Live behavior depends on Instagram. Windows, Firefox, Safari and Edge remain unverified. |
 | Archive upload | Recommended. Use the standalone viewer with extracted JSON. The live Pending upload alone does not import relationship lists. |
 | Android Kiwi | Removed from instructions. The [upstream project](https://github.com/kiwibrowser/src.next/blob/kiwi/README.md) is archived. |
 | Android Eruda | Removed. [Eruda](https://github.com/liriliri/eruda) documents a debugging console. Its availability does not verify the proposed browser workflow. |

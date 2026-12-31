@@ -7,64 +7,58 @@
 [![★  Star InstaLens](assets/star.svg)](https://github.com/shabbirshowne/InstaLens) [![＋  Follow @shabbirshowne](assets/follow.svg)](https://github.com/shabbirshowne) [![↗  Official website](assets/website.svg)](https://shabbirshowne.com) [![{ }  View script](assets/code.svg)](instalens.js) [![§  License](assets/license.svg)](LICENSE)
 
 Compare followers, find mutuals and review changes on your own device.  
-**v1.0.9** · Smart Protection · Offline archive viewer · Disk Mode
+**v1.1.0** · Advanced Analytics · Direct Check · Disk Mode
 
-![InstaLens overview illustration](assets/instalens-showcase.jpeg)
+![InstaLens v1.1.0 · Analytics, Direct Check, Smart Scan and Disk Mode](assets/cover-110.png)
 
-[Quick start](TUTORIAL.md) · [What changed](CHANGELOG.md) · [Test results](TEST-RESULTS.md) · [Contribute](CONTRIBUTING.md)
+[Quick start](TUTORIAL.md) · [What changed](CHANGELOG.md) · [Test results](TEST-RESULTS.md) · [Contribute](CONTRIBUTING.md) · [Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Accessibility](ACCESSIBILITY.md)
 
 </div>
 
 > **Independent software** · InstaLens is an independent tool. It is not affiliated with, endorsed by, sponsored by or officially connected to Meta Platforms, Inc., Instagram or Facebook.
 
-## ✨ Explore your audience
+## 🚀 Start with a private comparison
 
-<table>
-<tr>
-<td width="50%" valign="top">
-<h3>📊 Audience overview</h3>
-<p>See who follows back, find mutual friends and compare follower counts across two snapshots.</p>
-</td>
-<td width="50%" valign="top">
-<h3>🔍 Relationship filters</h3>
-<p>Explore fans, pending requests and one-way connections. Search, sort and export your results as CSV or JSON.</p>
-</td>
-</tr>
-<tr>
-<td valign="top">
-<h3>⭐ Protected accounts</h3>
-<p>Star accounts in the live dashboard, paste a list of usernames or restore a whitelist backup before reviewing changes.</p>
-</td>
-<td valign="top">
-<h3>🔒 Private archive review</h3>
-<p>Compare extracted files locally without signing in. Use Disk Mode for larger lists. No InstaLens account or upload required.</p>
-</td>
-</tr>
-</table>
+Download and extract [InstaLens v1.1.0](https://github.com/shabbirshowne/InstaLens/releases/download/v1.1.0/InstaLens-v1.1.0.zip), open **InstaLens-Offline.html** in a desktop browser and choose **Try sample data**. You should see **5 followers, 6 following and 3 friends**. The viewer runs locally without an Instagram login.
 
-## 🚀 Start with the sample
+For your own account, select `following.json` and every `followers_*.json` file from the same extracted export. Keep the original files private.
 
-**Try it without Instagram.** Download the repository with **Code → Download ZIP**, extract it and open **InstaLens-Offline.html** in a desktop browser. Choose **Try sample data**. Expect 5 followers, 6 following and 3 friends. GitHub's file preview shows the source. Run the extracted HTML locally.
+[Follow the illustrated tutorial](TUTORIAL.md) · [Explore analytics](ANALYTICS.md) · [Try Disk Mode](Disk-Mode.md)
+
+## ✨ What changed in v1.1.0
+
+![InstaLens v1.1.0 features including snapshot history, list reconciliation, Direct Check and partial scans](assets/instalens-110.png)
+
+| When you want to… | Open | What to look for |
+|---|---|---|
+| Understand growth | **Analytics** | Compare two complete dates, explore six types of change and check a username’s timeline. |
+| Investigate a count gap | **Latest scan** | Compare the profile total with the number of unique accounts returned for each list. |
+| Find names that differ | **List Reconciliation** | Compare loaded Instagram rows or a pasted list with scan results in both directions. |
+| Check one relationship | **Direct Check** | Search each Instagram list separately. An exact match can confirm a relationship. An empty search is inconclusive. |
+| Protect your history | **Storage manager & backup** | Review space by date and back up one archive history at a time. |
+
+### See the dashboard
+
+Open **Analytics-Demo.html** for 24 sample snapshots. The example grew from 312 followers to 435. Select a date range to see which changes contributed to that growth.
+
+![Brave screenshot of the offline Analytics demo showing 435 followers and net growth of 123](assets/analytics-110.png)
 
 ## 🧭 Choose a method
 
 | Method | Best for | Limits |
 |---|---|---|
-| [Offline archive](TUTORIAL.md#1-review-an-archive) | Local JSON comparison, search, stars, pending requests, CSV and JSON | 1 million unique usernames per list, 512 MiB combined per selection |
-| [Disk Mode](Disk-Mode.md) | Large extracted archives, local SQLite, prefix search and five lists | Node.js 24+, 50 million input rows per list including duplicates, 100 million combined |
-| [Live dashboard](TUTORIAL.md#3-optional-live-dashboard) | Optional desktop session, verified/private filters, account-specific whitelist and review | Experimental. Up to 200 pages requesting 50 rows per list. Rate limits or incomplete responses can stop a scan earlier. |
+| [Offline archive](TUTORIAL.md#1-review-an-archive) | Local comparisons, stars, pending requests and exports | 1 million unique names per list and 512 MiB per selection |
+| [Disk Mode](Disk-Mode.md) | Large exports and dated comparisons in a local viewer | Node.js 24+, 50 million input rows per list and 100 million combined |
+| [Live dashboard](TUTORIAL.md#3-optional-live-dashboard) | Experimental desktop scans and Instagram list searches | 10,000 per list and 200 pages per pass. Rate limits may stop a smaller scan. |
 
-The two archive methods are read-only. They cannot change Instagram relationships. Use extracted JSON files. Direct ZIP import is unsupported. Resource limits can be lower on your device.
+**Device & Storage Check** recommends a mode using available device information and file size. These ceilings are limits, not performance guarantees. [Read the capacity notes](ANALYTICS.md#capacity).
 
-## ⚡ v1.0.9 · Smart Protection
+## 🛡 Smart Scan and partial results
 
-![Smart Protection feature illustration](assets/instalens-features.jpeg)
-
-- **Cooldown and countdown.** HTTP 429 stops the operation. InstaLens honors a usable Retry-After value or waits 15 minutes locally. The timer cannot predict Instagram availability. Nothing restarts automatically.
-- **Smart scan.** Concurrent starts are blocked in the same dashboard. Empty lists skip pagination. A second scan within one minute of a successful scan asks for confirmation. Pause, resume or cancel between requests.
-- **Freshness and accuracy.** Check the age of the last complete scan. Cached results can be stale. Partial or unverified results require review. Diagnostics show page counts, duplicates, invalid rows and missing counts for finished list passes. A count mismatch permits one recheck. A failed scan keeps the previous snapshot.
-- **Session protection and fallback.** Account changes, authorization failures and login challenges stop processing. If access is unavailable, use Offline Archive with an existing export.
-- **Review controls.** Search, sort, copy or export the filtered list. Star accounts to protect them and back up the whitelist. Batch actions require confirmation, prechecks and verification, with a maximum of 50 per page. They can change your account and may fail. Avoid them when unsure.
+- Pause, resume or cancel a scan between requests. A small overlap can trigger one fresh pass. InstaLens counts repeated IDs once.
+- If Following ends below the profile count, Followers can still finish. **Partial** analytics describe the returned accounts. Older dashboard cards are labeled separately. Incomplete results cannot replace a complete history snapshot.
+- **Unfollow stays disabled on partial or disputed scans.** A complete live scan can enable account changes. Neither archive mode can change your Instagram account.
+- HTTP 429 stops the operation. Wait for the countdown and retry manually only if appropriate. [See the cooldown guide](TUTORIAL.md#smart-scan).
 
 ## 🛡️ Privacy and accuracy
 
@@ -74,10 +68,12 @@ Counts describe the loaded data. Missing usernames can reflect renamed or unavai
 
 ## 💻 Compatibility
 
-Desktop Brave on macOS was tested offline. Other desktop browsers and operating systems need independent testing. Narrow layouts were tested in a desktop browser. No Android, iOS or iPadOS live workflow is verified. Mobile console extensions are outside the supported setup. See the [method review](COMPATIBILITY.md).
+The offline viewer and selected live checks were tested in desktop Brave on macOS. Other desktop browsers and operating systems need independent testing. Narrow layouts were tested in a desktop browser. No Android, iOS or iPadOS live workflow is verified. Mobile console extensions are outside the supported setup. See the [method review](COMPATIBILITY.md).
 
 
 ## 🤝 Feedback and contributions
+
+[Support](SUPPORT.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Private security reports](SECURITY.md) · [Accessibility](ACCESSIBILITY.md) · [Pull request checklist](.github/PULL_REQUEST_TEMPLATE.md)
 
 [Report a bug](https://github.com/shabbirshowne/InstaLens/issues/new/choose) · [Suggest an improvement](https://github.com/shabbirshowne/InstaLens/issues) · [Submit a contribution](CONTRIBUTING.md)
 

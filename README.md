@@ -9,21 +9,37 @@
 Compare followers, find mutuals and review changes on your own device.  
 **v1.1.0** · Advanced Analytics · Direct Check · Disk Mode
 
+</div>
+
+## How to use InstaLens
+
+**Want to scan your own account?** Use the live script below. **Just exploring?** [Try the offline demo](#try-the-offline-demo) without signing in or copying code.
+
+### Run a live scan on desktop
+
+1. **Copy the script.** Open [instalens.js for v1.1.0](https://github.com/shabbirshowne/InstaLens/blob/v1.1.0/instalens.js). Review the code, then click **Copy raw file** beside **Raw**. You only need this one file.
+2. **Switch to [Instagram](https://www.instagram.com/).** Sign in to your own account and open your profile. Stay on that tab.
+3. **Open the Console** in desktop Brave or Chrome. Press **⌘ + Option + J** on Mac or **Ctrl + Shift + J** on Windows or Linux.
+4. **Run the script.** It can act as your signed-in account. Only paste code you understand and trust. If the browser blocks pasting, stop and use the offline demo. Otherwise, paste the full script into the Console and press **Enter**.
+5. **Check the dashboard.** Confirm your account and **InstaLens v1.1.0**, then click **Scan Now** once. Look for Following and Followers. If the scan says **Partial**, the lists may be incomplete. No unfollow action is needed.
+
+### Try the offline demo
+
+1. [Download the v1.1.0 ZIP](https://github.com/shabbirshowne/InstaLens/releases/download/v1.1.0/InstaLens-v1.1.0.zip) and extract it. Keep the files together.
+2. Open **InstaLens-Offline.html** in a desktop browser and click **Try sample data**.
+3. Check for **5 followers, 6 following and 3 friends**. To use your own export, choose **Choose JSON files** and select `following.json` and every `followers_*.json` part from the same export.
+
+**[Full illustrated tutorial →](TUTORIAL.md)** · [Instagram exports](TUTORIAL.md#1-review-an-archive) · [Live scan help](TUTORIAL.md#3-optional-live-dashboard) · [Analytics](ANALYTICS.md) · [Disk Mode](Disk-Mode.md)
+
+<div align="center">
+
 ![InstaLens v1.1.0 · Analytics, Direct Check, Smart Scan and Disk Mode](assets/cover-110.png)
 
-[Quick start](TUTORIAL.md) · [What changed](CHANGELOG.md) · [Test results](TEST-RESULTS.md) · [Contribute](CONTRIBUTING.md) · [Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Accessibility](ACCESSIBILITY.md)
+[What changed](CHANGELOG.md) · [Test results](TEST-RESULTS.md) · [Contribute](CONTRIBUTING.md) · [Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Accessibility](ACCESSIBILITY.md)
 
 </div>
 
 > **Independent software** · InstaLens is an independent tool. It is not affiliated with, endorsed by, sponsored by or officially connected to Meta Platforms, Inc., Instagram or Facebook.
-
-## 🚀 Start with a private comparison
-
-Download and extract [InstaLens v1.1.0](https://github.com/shabbirshowne/InstaLens/releases/download/v1.1.0/InstaLens-v1.1.0.zip), open **InstaLens-Offline.html** in a desktop browser and choose **Try sample data**. You should see **5 followers, 6 following and 3 friends**. The viewer runs locally without an Instagram login.
-
-For your own account, select `following.json` and every `followers_*.json` file from the same extracted export. Keep the original files private.
-
-[Follow the illustrated tutorial](TUTORIAL.md) · [Explore analytics](ANALYTICS.md) · [Try Disk Mode](Disk-Mode.md)
 
 ## ✨ What changed in v1.1.0
 

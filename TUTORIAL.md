@@ -2,11 +2,13 @@
 
 The screenshots below were captured in Brave on macOS using the v1.1.0 offline viewer and demo with synthetic accounts. You can complete the first two sections without signing in.
 
-[README](README.md) · [Analytics](ANALYTICS.md) · [Disk Mode](Disk-Mode.md) · [Troubleshooting](SUPPORT.md)
+[Quick start](README.md#how-to-use-instalens) · [Analytics](ANALYTICS.md) · [Disk Mode](Disk-Mode.md) · [Troubleshooting](SUPPORT.md)
+
+**Jump to a task** · [Live scan](#3-optional-live-dashboard) · [Offline archive](#1-review-an-archive) · [Compare dates](#2-compare-two-dates) · [Resolve a mismatch](#4-reconcile-a-partial-scan) · [Verify one account](#5-verify-one-username) · [Practice offline](#6-practice-without-account-changes)
 
 ## 1. Review an archive
 
-1. Extract the project ZIP and open **InstaLens-Offline.html** locally. Choose **Try sample data**. The sample includes a duplicate to demonstrate how counts are calculated.
+1. Extract the [InstaLens ZIP](https://github.com/shabbirshowne/InstaLens/releases/download/v1.1.0/InstaLens-v1.1.0.zip) and open **InstaLens-Offline.html** locally. Choose **Try sample data**. The sample includes a duplicate to demonstrate how counts are calculated.
 2. Select **Friends** to see three mutual accounts. **Fans** has two. **Not Following Back** has three. Search by username, try a different sort order or save a row with the star. CSV and JSON contain personal information if you use a real export.
 3. For your own account, request **Followers and following** in JSON for **All time** through Meta Accounts Center's information export options. Extract the export on your device. Find the followers and following directory, often under `connections/followers_and_following`.
 4. Choose **Choose JSON files** and select **following.json** and all **followers_*.json** parts together. Include **pending_follow_requests.json** if available. Check all parts belong to the same export. A missing final part can escape detection.
@@ -34,8 +36,8 @@ If **Device & Storage Check** recommends Disk Mode, see [how to build a local da
 
 This experimental desktop workflow contacts Instagram. It may encounter rate limits or account restrictions. Only use your own account. Prefer archive mode if you cannot review the source or if the browser warns against console use.
 
-1. Inspect the official [instalens.js](instalens.js) locally. It runs with the privileges of the signed-in page. Never share session information.
-2. In your own signed-in Instagram desktop tab, open the browser developer tools and select Console. Run the reviewed file contents only if you understand them. Respect browser security warnings. Do not disable protections.
+1. Review the official [instalens.js](https://github.com/shabbirshowne/InstaLens/blob/v1.1.0/instalens.js) and use **Copy raw file**. It runs with the privileges of the signed-in page. Never share session information.
+2. In your own signed-in Instagram desktop tab, open the browser developer tools and select Console. In Brave or Chrome, press **Command + Option + J** on Mac or **Ctrl + Shift + J** on Windows or Linux. If you understand and trust the script, paste it into the Console and press **Enter**. Respect browser security warnings. Do not disable protections.
 3. Confirm the account and version. Choose **Scan Now** once. Wait for the result and read its status. Check both counts, the snapshot age and diagnostics. Do not use account actions as a test.
 4. On 429 wait for the local timer. Expiry permits another manual attempt. If Instagram still limits access, stop. For an expired session, check the account normally before reopening the dashboard.
 5. **Offline Archive** downloads a separate viewer. Open that file locally and follow step 1. The live Pending tab only imports pending requests.

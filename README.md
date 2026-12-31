@@ -6,14 +6,23 @@
 
 [![★  Star InstaLens](assets/star.svg)](https://github.com/shabbirshowne/InstaLens) [![＋  Follow @shabbirshowne](assets/follow.svg)](https://github.com/shabbirshowne) [![↗  Official website](assets/website.svg)](https://shabbirshowne.com) [![{ }  View script](assets/code.svg)](instalens.js) [![§  License](assets/license.svg)](LICENSE)
 
-Compare followers, find mutuals and review changes on your own device.  
-**v1.1.0** · Advanced Analytics · Direct Check · Disk Mode
+See who follows you back, find mutuals and compare your Instagram connections over time.<br>
+**v1.1.0** · [How to use](#how-to-use-instalens) · [Full illustrated tutorial](TUTORIAL.md) · [Find a feature](#find-a-feature) · [Get help](SUPPORT.md)
 
 </div>
 
 ## How to use InstaLens
 
-**Want to scan your own account?** Use the live script below. **Just exploring?** [Try the offline demo](#try-the-offline-demo) without signing in or copying code.
+Choose **one** starting point on a desktop computer. You can read your results without unfollowing anyone.
+
+| I want to… | Start here | What I need |
+|---|---|---|
+| Check my current Instagram lists | [Online · Live scan](#run-a-live-scan-on-desktop) | A signed-in Instagram tab and one script. No ZIP required. |
+| Try the dashboard first | [Offline · Sample data](#try-the-offline-demo) | The app ZIP. No account, code or personal files. |
+| Review my own data without a live scan | [Offline · My Instagram export](#offline-with-your-own-data) | The app ZIP and a separate Instagram JSON export. |
+| Review an export too large for the browser | [Offline · Disk Mode](#disk-mode-for-large-exports) | The app ZIP, your export, Node.js 24+ and free disk space. |
+
+**Which should I choose?** Live scanning asks Instagram for current lists and can hit rate limits. An offline export shows the date it was created and cannot change your account. Mobile live scanning is unverified.
 
 ### Run a live scan on desktop
 
@@ -27,9 +36,20 @@ Compare followers, find mutuals and review changes on your own device.
 
 1. [Download the v1.1.0 ZIP](https://github.com/shabbirshowne/InstaLens/releases/download/v1.1.0/InstaLens-v1.1.0.zip) and extract it. Keep the files together.
 2. Open **InstaLens-Offline.html** in a desktop browser and click **Try sample data**.
-3. Check for **5 followers, 6 following and 3 friends**. To use your own export, choose **Choose JSON files** and select `following.json` and every `followers_*.json` part from the same export.
+3. Look for **5 followers, 6 following and 3 friends**. To explore charts with 24 sample dates, open **Analytics-Demo.html** in the same folder.
 
-**[Full illustrated tutorial →](TUTORIAL.md)** · [Instagram exports](TUTORIAL.md#1-review-an-archive) · [Live scan help](TUTORIAL.md#3-optional-live-dashboard) · [Analytics](ANALYTICS.md) · [Disk Mode](Disk-Mode.md)
+### Offline with your own data
+
+1. In Meta Accounts Center, export **Followers and following** for **All time** in **JSON** format. Extract the Instagram ZIP separately from the [InstaLens app ZIP](https://github.com/shabbirshowne/InstaLens/releases/download/v1.1.0/InstaLens-v1.1.0.zip).
+2. Open **InstaLens-Offline.html** from the extracted app folder. Click **Choose JSON files**.
+3. In the Instagram export, look under `connections/followers_and_following`. Select `following.json` and **all** `followers_*.json` parts from that export together. Add `pending_follow_requests.json` if available.
+4. Open **Friends** to see mutuals. To see what changed, [compare two dates](TUTORIAL.md#2-compare-two-dates) from the same account.
+
+### Disk Mode for large exports
+
+If **Device & Storage Check** recommends Disk Mode, keep the extracted JSON files on disk. Install Node.js 24 or later, open a terminal in the extracted InstaLens folder and follow the [build and view commands](Disk-Mode.md#import). Open the local address printed by the viewer. Keep the database and link private.
+
+**[Full illustrated tutorial →](TUTORIAL.md)** · [Compare two lists](TUTORIAL.md#4-reconcile-a-partial-scan) · [Verify a username](TUTORIAL.md#5-verify-one-username) · [Practice scan controls](TUTORIAL.md#6-practice-without-account-changes) · [Device limits](#device-limits)
 
 <div align="center">
 
@@ -41,7 +61,19 @@ Compare followers, find mutuals and review changes on your own device.
 
 > **Independent software** · InstaLens is an independent tool. It is not affiliated with, endorsed by, sponsored by or officially connected to Meta Platforms, Inc., Instagram or Facebook.
 
-## ✨ What changed in v1.1.0
+## Find a feature
+
+| What am I looking for? | Where to look |
+|---|---|
+| People I follow who don’t follow me back | **Not Following Back**. Check that both lists are complete first. |
+| People who follow me but I don’t follow | **Fans**. **Friends** means you follow each other. |
+| People missing since my last export | **New Unfollowers → Choose older followers** in the offline viewer. A missing name alone cannot tell you why it disappeared. |
+| Requests I sent | **Pending** needs the pending requests file. A live scan alone does not supply it. |
+| Growth over time | [Analytics](ANALYTICS.md) compares saved dates. One scan cannot reconstruct earlier history. |
+| Accounts to protect from batch unfollow | In the live dashboard, click **☆** and check **Whitelist**. Only a complete, undisputed live scan can enable account changes. |
+| A copy of my results | Export CSV or JSON from the browser dashboard. Keep these files private. |
+
+### ✨ What changed in v1.1.0
 
 ![InstaLens v1.1.0 features including snapshot history, list reconciliation, Direct Check and partial scans](assets/instalens-110.png)
 
@@ -59,7 +91,7 @@ Open **Analytics-Demo.html** for 24 sample snapshots. The example grew from 312 
 
 ![Brave screenshot of the offline Analytics demo showing 435 followers and net growth of 123](assets/analytics-110.png)
 
-## 🧭 Choose a method
+## Device limits
 
 | Method | Best for | Limits |
 |---|---|---|

@@ -13,7 +13,9 @@ See who follows you back, find mutuals and compare your Instagram connections ov
 
 ## How to use InstaLens
 
-Choose **one** starting point on a desktop computer. You can read your results without unfollowing anyone.
+**First visit?** [Try the sample dashboard](#try-the-offline-demo) to see what the numbers mean. For your own account, choose a live scan for current lists or a JSON export for offline review. You can use any method without unfollowing anyone.
+
+**Picture guides** · [Run a live scan](TUTORIAL.md#3-optional-live-dashboard) · [Download Instagram data](TUTORIAL.md#download-your-instagram-data) · [Disk Mode on Mac](Disk-Mode.md#mac) · [Disk Mode on Windows](Disk-Mode.md#windows) · [Fix a problem](SUPPORT.md)
 
 | I want to… | Start here | What I need |
 |---|---|---|
@@ -40,7 +42,7 @@ Choose **one** starting point on a desktop computer. You can read your results w
 
 ### Offline with your own data
 
-1. In Meta Accounts Center, export **Followers and following** for **All time** in **JSON** format. Extract the Instagram ZIP separately from the [InstaLens app ZIP](https://github.com/shabbirshowne/InstaLens/releases/download/v1.1.0/InstaLens-v1.1.0.zip).
+1. [Follow the export screenshots](TUTORIAL.md#download-your-instagram-data). In Meta Accounts Center, export **Followers and following** for **All time** in **JSON** format. Extract the Instagram ZIP separately from the [InstaLens app ZIP](https://github.com/shabbirshowne/InstaLens/releases/download/v1.1.0/InstaLens-v1.1.0.zip).
 2. Open **InstaLens-Offline.html** from the extracted app folder. Click **Choose JSON files**.
 3. In the Instagram export, look under `connections/followers_and_following`. Select `following.json` and **all** `followers_*.json` parts from that export together. Add `pending_follow_requests.json` if available.
 4. Open **Friends** to see mutuals. To see what changed, [compare two dates](TUTORIAL.md#2-compare-two-dates) from the same account.
@@ -60,6 +62,10 @@ If **Device & Storage Check** recommends Disk Mode, keep the extracted JSON file
 </div>
 
 > **Independent software** · InstaLens is an independent tool. It is not affiliated with, endorsed by, sponsored by or officially connected to Meta Platforms, Inc., Instagram or Facebook.
+
+## Stuck on a step?
+
+[Console or Scan Now](SUPPORT.md#live-scan) · [Missing files or HTML instead of JSON](SUPPORT.md#archive-and-history) · [Counts differ or HTTP 429](SUPPORT.md#live-scan) · [Disk Mode errors](SUPPORT.md#disk-mode)
 
 ## Find a feature
 

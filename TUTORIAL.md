@@ -1,6 +1,8 @@
 # InstaLens v1.1.0 · Walkthrough
 
-The screenshots below were captured in Brave on macOS using the v1.1.0 offline viewer and demo with synthetic accounts. You can complete the first two sections without signing in.
+**Choose your goal** · [Scan my account now](#3-optional-live-dashboard) · [Download my Instagram data](#download-your-instagram-data) · [Try sample data](#1-review-an-archive)
+
+The controls shown here were captured in desktop Brave on macOS. The live guide uses cropped GitHub, Brave and InstaLens controls. Meta screens show the options before you change them. Archive and chart examples use fictional accounts.
 
 [Quick start](README.md#how-to-use-instalens) · [Analytics](ANALYTICS.md) · [Disk Mode](Disk-Mode.md) · [Troubleshooting](SUPPORT.md)
 
@@ -10,13 +12,38 @@ The screenshots below were captured in Brave on macOS using the v1.1.0 offline v
 
 1. Extract the [InstaLens ZIP](https://github.com/shabbirshowne/InstaLens/releases/download/v1.1.0/InstaLens-v1.1.0.zip) and open **InstaLens-Offline.html** locally. Choose **Try sample data**. The sample includes a duplicate to demonstrate how counts are calculated.
 2. Select **Friends** to see three mutual accounts. **Fans** has two. **Not Following Back** has three. Search by username, try a different sort order or save a row with the star. CSV and JSON contain personal information if you use a real export.
-3. For your own account, request **Followers and following** in JSON for **All time** through Meta Accounts Center's information export options. Extract the export on your device. Find the followers and following directory, often under `connections/followers_and_following`.
-4. Choose **Choose JSON files** and select **following.json** and all **followers_*.json** parts together. Include **pending_follow_requests.json** if available. Check all parts belong to the same export. A missing final part can escape detection.
+3. For your own account, [download your Instagram data](#download-your-instagram-data). Request **Followers and following** in JSON for **All time** through Meta Accounts Center's information export options. Extract the export on your device. Find the followers and following directory, often under `connections/followers_and_following`.
+4. Click **Choose JSON files** and select **following.json** and all **followers_*.json** parts together. Include **pending_follow_requests.json** if available. Check all parts belong to the same export. A missing final part can escape detection.
 5. For a comparison select **New Unfollowers → Choose older followers**. Select the earlier follower parts from the same account. Do not reverse the dates. Save any reports before clearing data or refreshing.
 
 ![Sample archive showing 5 followers, 6 following, 3 friends and three one-way connections](assets/archive-110.png)
 
 For larger exports follow the [Disk Mode instructions](Disk-Mode.md). Use a new database per account and export.
+
+## Download your Instagram data
+
+**Two ZIPs, two jobs.** The InstaLens ZIP contains the viewer. Instagram creates a separate private ZIP containing your lists. Extract each into its own folder. You only need the second ZIP for your own offline results.
+
+1. Open [Your information and permissions](https://accountscenter.instagram.com/info_and_permissions/) in Instagram’s Accounts Center. Choose **Export your information → Create export**. If asked, select your own Instagram profile.
+2. Choose **Export to device** to keep the download on your computer.
+3. Find **Customize information**, **Date range** and **Format**. The screenshot shows the defaults we saw. Change these before starting.
+
+![Accounts Center with Create export, Export to device and the three settings to change](assets/ilguide-setup.png)
+
+4. Open **Customize information**. Use **Clear all** in each section as needed. Under **Connections**, select only **Followers and following**. Check the other sections are empty, then select **Save**. This avoids including unrelated content such as messages.
+5. Open **Date range**, select **All time** and save. A shorter range may exclude older connections.
+6. Open **Format**, select **JSON** and save. The viewer cannot import HTML. The controls below show where to click, before selecting the radio buttons.
+7. Confirm the correct profile, **Followers and following**, **All time** and **JSON**. Only when you are ready to request your own archive, choose **Start export**.
+
+![The Followers and following checkbox, All time and JSON options and Start export button](assets/ilguide-choices.png)
+
+### When the export is ready
+
+8. Return to **Export your information** in Accounts Center. Download the completed export for the correct profile. Complete any identity check directly with Meta. The download button appears after processing. This guide stops its screenshots before submission.
+9. On Mac, double-click the ZIP. On Windows, right-click it and choose **Extract All**. Look inside `connections/followers_and_following` or search the extracted folder for `following.json`.
+10. Open **InstaLens-Offline.html** from the app folder. Click **Choose JSON files** and select `following.json` plus every `followers_*.json` part from that export together. Use Command-click on Mac or Ctrl-click on Windows. Include `pending_follow_requests.json` if available.
+
+**Check your result.** You should see your own counts instead of sample data. If files are missing, [check the archive](SUPPORT.md#archive-and-history). Keep the ZIP, JSON and account details private.
 
 ## 2. Compare two dates
 
@@ -36,11 +63,23 @@ If **Device & Storage Check** recommends Disk Mode, see [how to build a local da
 
 This experimental desktop workflow contacts Instagram. It may encounter rate limits or account restrictions. Only use your own account. Prefer archive mode if you cannot review the source or if the browser warns against console use.
 
-1. Review the official [instalens.js](https://github.com/shabbirshowne/InstaLens/blob/v1.1.0/instalens.js) and use **Copy raw file**. It runs with the privileges of the signed-in page. Never share session information.
-2. In your own signed-in Instagram desktop tab, open the browser developer tools and select Console. In Brave or Chrome, press **Command + Option + J** on Mac or **Ctrl + Shift + J** on Windows or Linux. If you understand and trust the script, paste it into the Console and press **Enter**. Respect browser security warnings. Do not disable protections.
-3. Confirm the account and version. Choose **Scan Now** once. Wait for the result and read its status. Check both counts, the snapshot age and diagnostics. Do not use account actions as a test.
-4. On 429 wait for the local timer. Expiry permits another manual attempt. If Instagram still limits access, stop. For an expired session, check the account normally before reopening the dashboard.
-5. **Offline Archive** downloads a separate viewer. Open that file locally and follow step 1. The live Pending tab only imports pending requests.
+1. Open the [official v1.1.0 script](https://github.com/shabbirshowne/InstaLens/blob/v1.1.0/instalens.js). Review it. Click **Copy raw file**, the two overlapping squares beside **Raw**. No ZIP is needed.
+2. Switch to [Instagram](https://www.instagram.com/) and open your own signed-in profile. In that tab, press **Command + Option + J** on Mac or **Ctrl + Shift + J** on Windows or Linux in Brave or Chrome. Select **Console**.
+3. Find the **>** prompt. The code can act as your account. Only if you understand and trust the script, paste it at the prompt and press **Enter**. If pasting is blocked, stop and [try the offline viewer](#1-review-an-archive). Never disable protections or share Console output.
+4. Confirm **InstaLens v1.1.0** and the correct account. Click **Scan Now** once if enabled. Keep the tab open. A scan does not require an unfollow.
+5. **If you see 429**, stop. The countdown estimates a wait. It cannot guarantee the next scan will work. Use offline review while waiting.
+
+![Copy raw file beside Raw, Brave Console and prompt, Scan Now and an actual 429 cooldown](assets/ilguide-scan.png)
+
+### Read the result
+
+| What you see | What to do |
+|---|---|
+| Complete | Check both lists in **Latest scan**. **Friends** are mutuals. Open **Analytics** for changes between complete dates. |
+| Partial or Unverified | Read the status before using the numbers. Older cards may be cached. [Compare the lists](#4-reconcile-a-partial-scan) before drawing conclusions. |
+| Rate limit (429) | The screenshot above shows this state. Do not keep clicking Scan Now. [Review a saved export](#1-review-an-archive) instead. |
+
+The **Offline Archive** button downloads a separate viewer. The live **Pending** tab only imports pending requests. [Troubleshoot the live scan](SUPPORT.md#live-scan).
 
 ## 4. Reconcile a partial scan
 

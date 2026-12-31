@@ -2,6 +2,38 @@
 
 Use Node.js 24 or later with built-in SQLite. This optional tool imports an extracted Instagram JSON archive on your computer. It does not use an Instagram login, scan accounts or perform unfollows. It stores usernames and their relationship categories in an unencrypted SQLite file. Keep the file and local viewer URL private.
 
+## First setup
+
+[Download the app ZIP](https://github.com/shabbirshowne/InstaLens/releases/download/v1.1.0/InstaLens-v1.1.0.zip) and [get a JSON export](TUTORIAL.md#download-your-instagram-data). Extract both. Install [Node.js 24 or later](https://nodejs.org/en/download) and reopen your terminal. Use a private local folder with enough free space. For this example, copy **following.json** and every **followers_*.json** part into a new folder named **input** beside **instalens-disk.cjs**. Keep this folder out of Git and cloud sync.
+
+## Mac
+
+1. Open Terminal using Spotlight. Type `cd` followed by a space. Drag the extracted **app folder** from Finder into Terminal and press Return.
+2. Run these lines one at a time. Check the first line prints v24 or higher. Wait for the build to finish before starting the viewer.
+
+```sh
+node --version
+node instalens-disk.cjs build account.sqlite ./input
+node instalens-disk.cjs view account.sqlite
+```
+
+[Open the viewer](#open-the-viewer).
+
+## Windows
+
+1. Open the extracted **app folder** in File Explorer. Click the address bar, type `powershell` and press Enter.
+2. Run each line separately. Check the first line prints v24 or higher. Continue only after the build succeeds.
+
+```powershell
+node --version
+node .\instalens-disk.cjs build account.sqlite .\input
+node .\instalens-disk.cjs view account.sqlite
+```
+
+## Open the viewer
+
+Copy the complete local address printed in the terminal, including its port and any private path, into your browser. Keep the terminal open. Check **Friends** and search for a username. Press **Ctrl+C** in the terminal to stop. For a second export, change the database filename in both commands and use a separate input folder. [Fix common errors](SUPPORT.md#disk-mode).
+
 ## Import
 
 In the directory containing the script, run the following commands. Replace the example folder with the directory containing following.json and all followers_*.json files. Use a new database filename per account and export.

@@ -6,33 +6,47 @@
 
 [![★  Star InstaLens](assets/star.svg)](https://github.com/shabbirshowne/InstaLens) [![＋  Follow @shabbirshowne](assets/follow.svg)](https://github.com/shabbirshowne) [![↗  Official website](assets/website.svg)](https://shabbirshowne.com) [![{ }  View script](assets/code.svg)](instalens.js) [![§  License](assets/license.svg)](LICENSE)
 
-See who follows you back, find mutuals and compare your Instagram connections over time.<br>
 **v1.1.0** · [How to use](#how-to-use-instalens) · [Full illustrated tutorial](TUTORIAL.md) · [Find a feature](#find-a-feature) · [Get help](SUPPORT.md)
+
+![InstaLens v1.1.0 · Analytics, Direct Check, Smart Scan and Disk Mode](assets/cover-110.png)
 
 </div>
 
+## What is InstaLens?
+
+InstaLens helps you see who follows you back, find mutuals and compare your Instagram connections over time. Scan your current lists in a signed-in desktop browser, or review an Instagram export on your computer. You can also try the dashboard with sample data without signing in.
+
 ## How to use InstaLens
 
-**First visit?** [Try the sample dashboard](#try-the-offline-demo) to see what the numbers mean. For your own account, choose a live scan for current lists or a JSON export for offline review. You can use any method without unfollowing anyone.
-
-**Picture guides** · [Run a live scan](TUTORIAL.md#3-optional-live-dashboard) · [Download Instagram data](TUTORIAL.md#download-your-instagram-data) · [Disk Mode on Mac](Disk-Mode.md#mac) · [Disk Mode on Windows](Disk-Mode.md#windows) · [Fix a problem](SUPPORT.md)
+**There are four ways to use InstaLens.** Choose one based on what you want to do. You can check your results without unfollowing anyone.
 
 | I want to… | Start here | What I need |
 |---|---|---|
-| Check my current Instagram lists | [Online · Live scan](#run-a-live-scan-on-desktop) | A signed-in Instagram tab and one script. No ZIP required. |
-| Try the dashboard first | [Offline · Sample data](#try-the-offline-demo) | The app ZIP. No account, code or personal files. |
-| Review my own data without a live scan | [Offline · My Instagram export](#offline-with-your-own-data) | The app ZIP and a separate Instagram JSON export. |
-| Review an export too large for the browser | [Offline · Disk Mode](#disk-mode-for-large-exports) | The app ZIP, your export, Node.js 24+ and free disk space. |
+| **1.** Check my current Instagram lists | [Online · Live scan](#run-a-live-scan-on-desktop) | A signed-in Instagram tab and one script. No ZIP required. |
+| **2.** Try the dashboard first | [Offline · Sample data](#try-the-offline-demo) | The app ZIP. No account, code or personal files. |
+| **3.** Review my own data without a live scan | [Offline · My Instagram export](#offline-with-your-own-data) | The app ZIP and a separate Instagram JSON export. |
+| **4.** Review an export too large for the browser | [Offline · Disk Mode](#disk-mode-for-large-exports) | The app ZIP, your export, Node.js 24+ and free disk space. |
 
 **Which should I choose?** Live scanning asks Instagram for current lists and can hit rate limits. An offline export shows the date it was created and cannot change your account. Mobile live scanning is unverified.
 
 ### Run a live scan on desktop
 
-1. **Copy the script.** Open [instalens.js for v1.1.0](https://github.com/shabbirshowne/InstaLens/blob/v1.1.0/instalens.js). Review the code, then click **Copy raw file** beside **Raw**. You only need this one file.
-2. **Switch to [Instagram](https://www.instagram.com/).** Sign in to your own account and open your profile. Stay on that tab.
-3. **Open the Console** in desktop Brave or Chrome. Press **⌘ + Option + J** on Mac or **Ctrl + Shift + J** on Windows or Linux.
-4. **Run the script.** It can act as your signed-in account. Only paste code you understand and trust. If the browser blocks pasting, stop and use the offline demo. Otherwise, paste the full script into the Console and press **Enter**.
+1. **[Open instalens.js for v1.1.0](https://github.com/shabbirshowne/InstaLens/blob/v1.1.0/instalens.js).** Review the script, then click **Copy raw file** (the two overlapping squares next to **Raw**). No ZIP is needed.
+2. **Open [Instagram](https://www.instagram.com/)** in Brave or Chrome, sign in and go to your own profile. Stay on the Instagram tab.
+3. **Open the Console** using your computer’s shortcut below.
+
+| Computer | Open Console | Paste at the `>` prompt | Run |
+|---|---|---|---|
+| **Mac** | **Command (⌘) + Option (⌥) + J** | ⌘ + V | Return |
+| **Windows** | **Ctrl + Shift + J** | Ctrl + V | Enter |
+| **Linux** | **Ctrl + Shift + J** | Ctrl + V | Enter |
+
+4. **Before pasting**, remember that the script can act as your signed-in account. Only run code you understand and trust. If the browser blocks pasting, stop and [try the offline demo](#try-the-offline-demo). Otherwise, paste the full script into the Console and press Return or Enter.
 5. **Check the dashboard.** Confirm your account and **InstaLens v1.1.0**, then click **Scan Now** once. Look for Following and Followers. If the scan says **Partial**, the lists may be incomplete. No unfollow action is needed.
+
+[See the live scan screenshots](TUTORIAL.md#3-optional-live-dashboard)
+
+**Picture guides** · [Run a live scan](TUTORIAL.md#3-optional-live-dashboard) · [Download Instagram data](TUTORIAL.md#download-your-instagram-data) · [Disk Mode on Mac](Disk-Mode.md#mac) · [Disk Mode on Windows](Disk-Mode.md#windows) · [Fix a problem](SUPPORT.md)
 
 ### Try the offline demo
 
@@ -54,8 +68,6 @@ If **Device & Storage Check** recommends Disk Mode, keep the extracted JSON file
 **[Full illustrated tutorial →](TUTORIAL.md)** · [Compare two lists](TUTORIAL.md#4-reconcile-a-partial-scan) · [Verify a username](TUTORIAL.md#5-verify-one-username) · [Practice scan controls](TUTORIAL.md#6-practice-without-account-changes) · [Device limits](#device-limits)
 
 <div align="center">
-
-![InstaLens v1.1.0 · Analytics, Direct Check, Smart Scan and Disk Mode](assets/cover-110.png)
 
 [What changed](CHANGELOG.md) · [Test results](TEST-RESULTS.md) · [Contribute](CONTRIBUTING.md) · [Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Accessibility](ACCESSIBILITY.md)
 
